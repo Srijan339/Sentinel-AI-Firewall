@@ -1,0 +1,20 @@
+# Healthcare profile, designed with HIPAA de-identification patterns in mind.
+# This is NOT a compliance certification: it is a stricter starting point.
+# Every identifier and health term is redacted before it reaches the model.
+name: healthcare-hipaa
+description: Strict PHI handling; redact all identifiers and health terms, block national IDs.
+version: 1
+
+risk_threshold: SAFE          # act on every finding, however small
+on_detector_error: BLOCK
+
+categories:
+  PII:       {action: REDACT, min_confidence: 0.5}
+  PHI:       {action: REDACT, min_confidence: 0.5}   # includes bare medication/condition terms
+  FINANCIAL: {action: REDACT, min_confidence: 0.5}
+  SECRET:    {action: BLOCK,  min_confidence: 0.5}
+  INJECTION: {action: BLOCK,  min_confidence: 0.5}
+
+entities:
+  SSN:     {action: BLOCK}
+  AADHAAR: {action: BLOCK}
