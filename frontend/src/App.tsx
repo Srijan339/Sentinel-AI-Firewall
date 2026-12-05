@@ -1,6 +1,7 @@
 import { Shield } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { BackendStatus } from './components/BackendStatus'
+import { MobileAccountMenu } from './components/MobileAccountMenu'
 import { SignIn } from './components/SignIn'
 import { Notice } from './components/ui'
 import { useSession } from './lib/session'
@@ -34,7 +35,7 @@ function App() {
 
   return (
     <div className="flex min-h-screen bg-slate-950 text-slate-100 selection:bg-primary-500/30">
-      <aside className="sticky top-0 flex h-screen w-16 shrink-0 flex-col border-r border-slate-800 bg-slate-900 lg:w-60">
+      <aside className="sticky top-0 z-10 flex h-screen w-16 shrink-0 flex-col border-r border-slate-800 bg-slate-900 lg:w-60">
         <div className="flex h-16 items-center justify-center border-b border-slate-800 lg:justify-start lg:px-5">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-600">
             <Shield className="text-white" size={18} aria-hidden="true" />
@@ -66,6 +67,7 @@ function App() {
           <SignIn />
           <BackendStatus />
         </div>
+        <MobileAccountMenu />
       </aside>
 
       <main className="min-w-0 flex-1 bg-slate-950">
