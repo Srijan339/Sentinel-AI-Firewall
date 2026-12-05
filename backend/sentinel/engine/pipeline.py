@@ -91,11 +91,15 @@ class Analysis:
     vault: Vault = field(repr=False)
 
 
-def analyze(text: str, policy: Policy, detectors: Sequence[Detector]) -> Analysis:
+def analyze(
+    text: str, policy: Policy, detectors: Sequence[Detector], vault: Vault | None = None
+) -> Analysis:
+    """Scan, score, decide and (if REDACT) tokenize. Pass a shared `vault` to give
+    several texts of one request (e.g. chat messages) consistent tokens."""
     result = scan(text, detectors)
     risk = score(result.detections)
     decision = decide(policy, result, risk)
-    vault = Vault()
+    vault = vault if vault is not None else Vault()
 
     sanitized: str | None
     if decision.action is PolicyAction.BLOCK:

@@ -44,6 +44,14 @@ class Vault:
         """Never issue a token that already appears literally in the input."""
         self._reserved.update(_TOKEN_RE.findall(text))
 
+    def reserve(self, tokens: Iterable[str]) -> None:
+        """Never issue these tokens (e.g. ones another vault already issued)."""
+        self._reserved.update(tokens)
+
+    def issued_tokens(self) -> frozenset[str]:
+        """The tokens this vault issued. Tokens only, never the values behind them."""
+        return frozenset(self._by_token)
+
     def token_for(self, label: str, value: str) -> str:
         key = (label, value)
         if key in self._by_value:

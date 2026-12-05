@@ -41,6 +41,7 @@ ENTITY_CATEGORIES: dict[str, Category] = {
             "JAILBREAK",
             "DELIMITER_ATTACK",
             "ENCODED_PAYLOAD",
+            "SYSTEM_PROMPT_LEAK",  # outbound: the reply repeats the system prompt
         ),
         Category.INJECTION,
     ),
