@@ -15,7 +15,7 @@ from sentinel.api.deps import Admin, Caller, Reader, ServicesDep
 from sentinel.api.errors import ApiError, request_id
 from sentinel.detectors.base import Category
 from sentinel.engine.pipeline import analyze
-from sentinel.engine.policy import PolicyError, parse_policy
+from sentinel.engine.policy import Policy, PolicyError, parse_policy
 from sentinel.services import ActivePolicy, Services
 from sentinel.store.audit import AuditEntry, audit_text, detection_meta, prompt_hash, record
 from sentinel.store.models import PolicyChange
@@ -165,6 +165,49 @@ def _policy_view(services: Services) -> dict[str, Any]:
 @router.get("/policies")
 def get_policies(services: ServicesDep, _: Reader) -> dict[str, Any]:
     return _policy_view(services)
+
+
+class DryRunRequest(BaseModel):
+    yaml: str = Field(max_length=64_000)
+    prompt: str = Field(max_length=20_000)
+
+
+def _evaluation(policy: Policy, text: str, services: Services) -> dict[str, Any]:
+    a = analyze(text, policy, services.detectors)
+    return {
+        "policy": policy.name,
+        "decision": a.decision.action.value,
+        "reasons": list(a.decision.reasons),
+        "risk": {
+            "score": a.risk.score,
+            "level": a.risk.level.value,
+            "injection_score": a.risk.injection_score,
+        },
+        "detections": [detection_meta(d) for d in a.scan.detections],
+        "sanitized_text": a.sanitized_text,
+    }
+
+
+@router.post("/policies/dry-run")
+async def dry_run_policy(body: DryRunRequest, services: ServicesDep, _: Reader) -> dict[str, Any]:
+    """Validate a draft policy and compare its decision on a sample prompt with the
+    active policy's. Nothing is saved: no policy change, no audit row, no text."""
+    try:
+        draft = parse_policy(body.yaml)
+    except PolicyError as exc:
+        # The message describes the caller's own YAML; no other request data.
+        raise ApiError(422, "invalid_policy", str(exc)[:2000]) from None
+    active = services.policies.current().policy
+
+    def evaluate() -> dict[str, Any]:
+        return {
+            "valid": True,
+            "policy": {"name": draft.name, "version": draft.version},
+            "draft": _evaluation(draft, body.prompt, services),
+            "active": _evaluation(active, body.prompt, services),
+        }
+
+    return await run_in_threadpool(evaluate)
 
 
 @router.put("/policies")
