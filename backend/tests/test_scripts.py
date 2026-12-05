@@ -1,0 +1,64 @@
+"""Smoke tests for the operational scripts (seed, key management)."""
+
+import importlib.util
+import sys
+from pathlib import Path
+from types import ModuleType
+
+import pytest
+from sqlalchemy import func, select
+
+from sentinel.store.db import Database
+from sentinel.store.models import ApiKey, AuditEvent
+
+SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
+
+
+def load(name: str) -> ModuleType:
+    spec = importlib.util.spec_from_file_location(name, SCRIPTS / f"{name}.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.fixture
+def db_url(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
+    url = f"sqlite:///{(tmp_path / 'demo.db').as_posix()}"
+    for var in ("DATABASE_URL", "GEMINI_API_KEY", "SENTINEL_ADMIN_API_KEY"):
+        monkeypatch.delenv(var, raising=False)
+    monkeypatch.setenv("SENTINEL_DATABASE_URL", url)
+    monkeypatch.setenv("SENTINEL_AUDIT_SALT", "test-salt")
+    monkeypatch.chdir(tmp_path)  # no .env files here
+    return url
+
+
+def test_seed_demo_writes_audit_rows_through_the_mock(
+    db_url: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert load("seed_demo").main(["--requests", "40", "--seed", "1"]) == 0
+
+    db = Database(db_url)
+    with db.session() as s:
+        decisions = set(s.scalars(select(AuditEvent.decision)).all())
+        count = s.scalar(select(func.count(AuditEvent.id)))
+    assert count == 40
+    assert {"ALLOW", "REDACT", "BLOCK"} <= decisions
+    assert "snt_" not in capsys.readouterr().out  # tenant keys are never printed
+
+
+def test_manage_keys_create_list_revoke(db_url: str, capsys: pytest.CaptureFixture[str]) -> None:
+    keys = load("manage_keys")
+
+    assert keys.main(["create", "--tenant", "acme", "--name", "ci"]) == 0
+    out = capsys.readouterr().out
+    key_id = out.split("key_id: ")[1].split()[0]
+    assert "snt_" in out  # shown once, at creation
+
+    assert keys.main(["revoke", key_id]) == 0
+    assert keys.main(["revoke", "nope"]) == 1
+    keys.main(["list"])
+    assert "revoked" in capsys.readouterr().out
+    with Database(db_url).session() as s:
+        assert s.get(ApiKey, key_id) is not None
