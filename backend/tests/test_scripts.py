@@ -48,6 +48,21 @@ def test_seed_demo_writes_audit_rows_through_the_mock(
     assert "snt_" not in capsys.readouterr().out  # tenant keys are never printed
 
 
+def test_seed_demo_can_spread_rows_over_a_time_window(db_url: str) -> None:
+    from datetime import UTC, datetime, timedelta
+
+    before = datetime.now(UTC)
+    assert load("seed_demo").main(["--requests", "30", "--seed", "2", "--spread-hours", "48"]) == 0
+
+    db = Database(db_url)
+    with db.session() as s:
+        times = [t.replace(tzinfo=UTC) for t in s.scalars(select(AuditEvent.created_at)).all()]
+    assert len(times) == 30
+    assert min(times) >= before - timedelta(hours=48, minutes=1)
+    assert max(times) <= datetime.now(UTC)
+    assert max(times) - min(times) > timedelta(hours=12)  # actually spread, not all "now"
+
+
 def test_manage_keys_create_list_revoke(db_url: str, capsys: pytest.CaptureFixture[str]) -> None:
     keys = load("manage_keys")
 

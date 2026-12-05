@@ -15,16 +15,20 @@ import string
 import sys
 from collections import Counter
 from collections.abc import Callable
+from datetime import timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
+from sqlalchemy import func, select
 
 from sentinel.auth.keys import KeyStore
 from sentinel.config import Settings
 from sentinel.main import create_app
+from sentinel.store.db import Database
+from sentinel.store.models import AuditEvent, utcnow
 
 FIRST = ["Asha", "Rahul", "Maria", "John", "Wei", "Fatima", "Carlos", "Priya", "Liam", "Sofia"]
 LAST = ["Sharma", "Patel", "Garcia", "Smith", "Chen", "Khan", "Lopez", "Iyer", "Brown", "Rossi"]
@@ -98,6 +102,12 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--requests", type=int, default=200)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument(
+        "--spread-hours",
+        type=float,
+        default=0,
+        help="backdate this run's rows at random over the last N hours (dashboard demos)",
+    )
     args = parser.parse_args(argv)
     rnd = random.Random(args.seed)  # noqa: S311 - reproducible demo data, not security
 
@@ -107,6 +117,9 @@ def main(argv: list[str] | None = None) -> int:
     client = TestClient(app)
     keys = KeyStore(app.state.sentinel.db)
     tenant_keys = [keys.create(tenant=t, name="demo-seed").key for t in TENANTS]
+    db = app.state.sentinel.db
+    with db.session() as s:
+        first_id = (s.scalar(select(func.max(AuditEvent.id))) or 0) + 1
 
     weights = [w for w, _ in TEMPLATES]
     statuses: Counter[int] = Counter()
@@ -130,10 +143,22 @@ def main(argv: list[str] | None = None) -> int:
             )
         statuses[r.status_code] += 1
 
+    if args.spread_hours > 0:
+        _spread(db, first_id, args.spread_hours, rnd)
+
     print(f"sent {args.requests} requests; audit rows written to the configured database")
     print("status codes:", dict(sorted(statuses.items())))
     print(f"tenants: {', '.join(TENANTS)} (keys created for this run, not printed)")
     return 0
+
+
+def _spread(db: Database, first_id: int, hours: float, rnd: random.Random) -> None:
+    """Move this run's rows to random times in the last `hours`, so charts have a shape."""
+    now = utcnow()
+    with db.session() as s:
+        rows = s.scalars(select(AuditEvent).where(AuditEvent.id >= first_id)).all()
+        for row in rows:
+            row.created_at = now - timedelta(seconds=rnd.uniform(0, hours * 3600))
 
 
 if __name__ == "__main__":
