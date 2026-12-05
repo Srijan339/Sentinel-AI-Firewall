@@ -40,6 +40,22 @@ cd backend && uv run pytest -q && uv run ruff check . && uv run mypy
 cd frontend && npm run typecheck && npm run lint && npm run build
 ```
 
+## Limitations
+
+Known gaps, stated plainly:
+
+- **Function calling is not proxied yet.** Tool and function results (`role: "tool"` /
+  `"function"`) are scanned for data and for indirect prompt injection, then forwarded to
+  the LLM as ordinary user text prefixed with `[tool result]`. Tool definitions and
+  `tool_calls` are not passed through, so native function calling does not work through
+  the gateway yet.
+- **Streaming is buffer-and-scan.** With `stream: true` the full reply is generated,
+  scanned and restored first, then sent as OpenAI-style SSE chunks. The first byte arrives
+  only after the whole reply is ready.
+- **Rate limits are per process.** Several workers or replicas each keep their own buckets.
+- **System-prompt leak detection** compares 8-word shingles, so system prompts shorter
+  than 8 words and paraphrased leaks are not caught.
+
 ## License
 
 To be decided.
