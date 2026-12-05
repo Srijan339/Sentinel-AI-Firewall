@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from sentinel import __version__
-from sentinel.api import health, v1
+from sentinel.api import admin, health, v1
 from sentinel.api.errors import EdgeMiddleware, install_error_handlers
 from sentinel.config import Settings, get_settings
 from sentinel.detectors.base import Detector
@@ -37,6 +37,7 @@ def create_app(
     app.add_middleware(EdgeMiddleware, max_body_bytes=settings.max_request_bytes)
     app.include_router(health.router)
     app.include_router(v1.router)
+    app.include_router(admin.router)
     return app
 
 
