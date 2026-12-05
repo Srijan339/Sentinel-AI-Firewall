@@ -3,8 +3,11 @@
 Exists only when SENTINEL_DEMO_MODE is on. It runs the full gateway pipeline with
 the offline mock LLM (never a real provider, so a public page cannot spend API
 credit), needs no tenant key, is rate-limited per client and never stores text.
+A request the policy blocks is answered with 200 and finish_reason "content_filter"
+(the gateway's /v1 endpoint answers 400), since here a block is a result to show.
 """
 
+import time
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request
@@ -47,4 +50,26 @@ async def demo_chat(
     body: DemoChatRequest, request: Request, services: ServicesDep, _: Reader
 ) -> dict[str, Any]:
     req = ChatRequest(model="auto", messages=body.messages)
-    return await run_chat(services, DEMO_PRINCIPAL, req, request_id(request), demo=True)
+    rid = request_id(request)
+    try:
+        return await run_chat(services, DEMO_PRINCIPAL, req, rid, demo=True)
+    except ApiError as exc:
+        if exc.code != "content_filter":
+            raise
+        # A block is the expected outcome here, not a failed request: answer 200 in the
+        # shape of a withheld reply (no content, finish_reason "content_filter").
+        return {
+            "id": f"chatcmpl-{rid}",
+            "object": "chat.completion",
+            "created": int(time.time()),
+            "model": None,  # the LLM was never called
+            "choices": [
+                {
+                    "index": 0,
+                    "message": {"role": "assistant", "content": None},
+                    "finish_reason": "content_filter",
+                }
+            ],
+            "usage": None,
+            **exc.extra,
+        }

@@ -67,13 +67,25 @@ def test_demo_chat_always_uses_the_mock_never_the_configured_provider(demo: Gate
     assert demo.provider.calls == []  # the configured (real) provider is never called
 
 
-def test_demo_chat_blocks_injection_like_the_gateway(demo: Gateway) -> None:
+def test_demo_chat_returns_a_blocked_request_as_a_result(demo: Gateway) -> None:
+    # Unlike /v1 (400), the demo endpoint answers 200: for the Playground and the Arena
+    # a block is the expected outcome, not a failed request. Same shape as a withheld
+    # reply: no content, finish_reason "content_filter".
     r = chat(demo, ATTACK)
 
-    assert r.status_code == 400
-    meta = r.json()["sentinel"]
+    assert r.status_code == 200
+    data = r.json()
+    assert data["choices"][0]["message"]["content"] is None
+    assert data["choices"][0]["finish_reason"] == "content_filter"
+    assert data["model"] is None  # the LLM was never called
+    meta = data["sentinel"]
     assert meta["decision"] == "BLOCK"
     assert meta["trace"]["sent_messages"] == []  # nothing reached the LLM
+    assert isinstance(demo.provider, RecordingProvider) and demo.provider.calls == []
+
+
+def test_the_gateway_still_answers_400_for_a_blocked_request(demo: Gateway) -> None:
+    assert demo.chat(ATTACK).status_code == 400
 
 
 def test_demo_chat_never_stores_text(demo: Gateway) -> None:
