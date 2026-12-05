@@ -50,6 +50,9 @@ class Policy(BaseModel):
     # Requests whose risk level is below this are allowed untouched.
     risk_threshold: RiskLevel = RiskLevel.LOW
     on_detector_error: PolicyAction = PolicyAction.BLOCK
+    # Also run injection detection on the tenant's own system prompt (off: the
+    # system prompt is trusted, and instruction-like text there is expected).
+    scan_system_for_injection: bool = False
     categories: dict[Category, Rule]
     entities: dict[str, Rule] = Field(default_factory=dict)
 

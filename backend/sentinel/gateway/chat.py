@@ -17,7 +17,7 @@ from starlette.concurrency import run_in_threadpool
 
 from sentinel.api.errors import ApiError
 from sentinel.auth.keys import Principal
-from sentinel.detectors.base import Detection
+from sentinel.detectors.base import Detection, Detector
 from sentinel.engine.leakage import system_prompt_leaks
 from sentinel.engine.pipeline import Analysis, analyze, scan
 from sentinel.engine.policy import Policy, PolicyAction, decide
@@ -28,7 +28,6 @@ from sentinel.providers.base import (
     Completion,
     GenerationParams,
     ProviderError,
-    Role,
 )
 from sentinel.services import Services
 from sentinel.store.audit import AuditEntry, audit_text, detection_meta, prompt_hash, record
@@ -44,13 +43,23 @@ class TextPart(BaseModel):
     text: str
 
 
+# "tool" results and the legacy "function" role carry third-party content (web pages,
+# documents, API output): the main route for indirect prompt injection.
+InRole = Literal["system", "user", "assistant", "tool", "function"]
+TOOL_ROLES = frozenset({"tool", "function"})
+TOOL_RESULT_PREFIX = "[tool result] "
+
+
 class InMessage(BaseModel):
     model_config = ConfigDict(extra="ignore")
-    role: Literal["system", "user", "assistant"]
-    content: str | list[TextPart]
+    role: InRole
+    # None is allowed: an assistant turn that only carries tool_calls has no content.
+    content: str | list[TextPart] | None = None
 
     @property
     def text(self) -> str:
+        if self.content is None:
+            return ""
         if isinstance(self.content, str):
             return self.content
         return "\n".join(part.text for part in self.content)
@@ -114,7 +123,7 @@ async def run_chat(
         )
 
     sent = [
-        ChatMessage(role, a.sanitized_text if a.sanitized_text is not None else "")
+        _to_provider(role, a.sanitized_text if a.sanitized_text is not None else "")
         for role, a in zip(roles, inbound.analyses, strict=True)
     ]
     params = GenerationParams(
@@ -181,7 +190,7 @@ async def run_chat(
 
 
 def _scan_inbound(
-    services: Services, policy: Policy, roles: list[Role], texts: list[str]
+    services: Services, policy: Policy, roles: list[InRole], texts: list[str]
 ) -> Inbound:
     vault = Vault()
     # Literal tokens typed by the user in ANY message are never issued, so restore
@@ -191,7 +200,7 @@ def _scan_inbound(
         analyze(
             text,
             policy,
-            services.data_detectors if role == "system" else services.detectors,
+            _detectors_for(services, policy, role),
             vault,
         )
         for role, text in zip(roles, texts, strict=True)
@@ -205,6 +214,23 @@ def _scan_inbound(
         else PolicyAction.ALLOW
     )
     return Inbound(analyses, decision, vault)
+
+
+def _detectors_for(services: Services, policy: Policy, role: InRole) -> tuple[Detector, ...]:
+    """User, assistant and tool/function messages get every detector, injection
+    included (earlier assistant turns and tool results can carry indirect injection).
+    The tenant's own system prompt gets data detectors only, unless the policy opts in."""
+    if role == "system" and not policy.scan_system_for_injection:
+        return services.data_detectors
+    return services.detectors
+
+
+def _to_provider(role: InRole, text: str) -> ChatMessage:
+    """Function calling is not proxied (no tool definitions or tool_calls are sent),
+    so a tool result goes to the provider as clearly marked user text."""
+    if role == "tool" or role == "function":
+        return ChatMessage("user", TOOL_RESULT_PREFIX + text)
+    return ChatMessage(role, text)
 
 
 def _scan_outbound(
@@ -271,7 +297,7 @@ class _AuditBuilder:
         tenant: Principal,
         request_id: str,
         policy: str,
-        roles: list[Role],
+        roles: list[InRole],
         texts: list[str],
         inbound: Inbound,
     ) -> None:
