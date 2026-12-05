@@ -87,12 +87,6 @@ async def run_chat(
     services: Services, tenant: Principal, req: ChatRequest, request_id: str
 ) -> dict[str, Any]:
     started = perf_counter()
-    if req.stream:
-        raise ApiError(
-            400,
-            "stream_not_supported",
-            "Streaming is not supported yet; send stream=false.",
-        )
     active = services.policies.current()
     roles = [m.role for m in req.messages]
     texts = [m.text for m in req.messages]

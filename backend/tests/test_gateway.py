@@ -315,14 +315,6 @@ def test_rate_limit_returns_429_with_retry_after(
     assert int(r.headers["retry-after"]) >= 1
 
 
-def test_streaming_is_refused_with_a_clear_error(gw: Gateway) -> None:
-    r = gw.chat("hi", stream=True)
-
-    assert r.status_code == 400
-    assert body(r)["error"]["code"] == "stream_not_supported"
-    assert recorder(gw).calls == []
-
-
 # ---- Request shapes ------------------------------------------------------------------------
 
 
