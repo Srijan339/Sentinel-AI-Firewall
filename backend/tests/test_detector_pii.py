@@ -175,10 +175,6 @@ def test_us_phone_true_positives(text: str) -> None:
 @pytest.mark.parametrize(
     "text",
     [
-        "Order ID 9876543210 has shipped",
-        "invoice no. 8765432109",
-        "txn ref 7654321098 failed",
-        "tracking number 6543210987",
         "the total was 1234567890 rupees",  # starts with 1: not an Indian mobile
         "version 2.15.3 released",
         "ISBN 978-0-306-40615-7",
@@ -186,6 +182,67 @@ def test_us_phone_true_positives(text: str) -> None:
 )
 def test_phone_false_positives(text: str) -> None:
     assert "PHONE_NUMBER" not in types(text)
+
+
+def phone_confidences(text: str) -> list[float]:
+    return [d.confidence for d in found(text) if d.entity_type == "PHONE_NUMBER"]
+
+
+# Below the default policy's PII min_confidence (0.6): reported, but not acted on.
+DEFAULT_PII_THRESHOLD = 0.6
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Order ID 9876543210 has shipped",
+        "invoice no. 8765432109",
+        "txn ref 7654321098 failed",
+        "tracking number 6543210987",
+    ],
+)
+def test_phone_shaped_ids_after_context_words_get_low_confidence(text: str) -> None:
+    # Context words lower confidence instead of hiding the match, so the policy decides.
+    confs = phone_confidences(text)
+    assert len(confs) == 1
+    assert confs[0] < DEFAULT_PII_THRESHOLD
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "invoice 98765 43210",  # phone grouping, disguised by a context word
+        "order 98765-43210",
+        "ref: 98765 43210, call after 6",
+        "order id 415-555-2671",  # US shape
+    ],
+)
+def test_context_word_evasion_is_still_detected(text: str) -> None:
+    confs = phone_confidences(text)
+    assert len(confs) == 1
+    assert 0 < confs[0] < DEFAULT_PII_THRESHOLD
+
+
+def test_grouped_number_after_context_word_outranks_a_bare_id() -> None:
+    # Phone-style grouping is more evidence than a run of digits, so strict policies
+    # (healthcare: 0.5) can act on it while order IDs stay below.
+    (grouped,) = phone_confidences("invoice 98765 43210")
+    (bare,) = phone_confidences("invoice 9876543210")
+    assert grouped > bare
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "invoice +91 98765 43210",  # country code
+        "order 09876543210",  # trunk prefix
+        "order issue? call 9876543210",  # positive cue nearer than the negative one
+    ],
+)
+def test_strong_phone_evidence_beats_context_words(text: str) -> None:
+    confs = phone_confidences(text)
+    assert len(confs) == 1
+    assert confs[0] >= DEFAULT_PII_THRESHOLD
 
 
 def test_phone_obfuscated_with_zero_width() -> None:

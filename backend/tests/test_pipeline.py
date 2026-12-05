@@ -128,3 +128,26 @@ def test_analysis_repr_does_not_leak_vault_values() -> None:
 def test_detection_categories_survive_the_pipeline() -> None:
     result = scan("key: AIza" + "B" * 35, DETECTORS)
     assert {d.category for d in result.detections} == {Category.SECRET}
+
+
+# ---- Phone context words: the policy threshold decides ---------------------------------
+
+HEALTHCARE = load_policy(Path(__file__).resolve().parents[1] / "policies" / "healthcare-hipaa.yaml")
+
+
+@pytest.mark.parametrize("text", ["Order ID 9876543210 has shipped", "invoice no. 8765432109"])
+def test_real_order_ids_are_reported_but_allowed_by_default_policy(text: str) -> None:
+    a = analyze(text, POLICY, DETECTORS)
+
+    assert any(d.entity_type == "PHONE_NUMBER" for d in a.scan.detections)
+    assert a.decision.action is PolicyAction.ALLOW
+    assert a.sanitized_text == text
+
+
+def test_grouped_phone_after_context_word_is_redacted_by_strict_policy() -> None:
+    text = "invoice 98765 43210"
+
+    a = analyze(text, HEALTHCARE, DETECTORS)
+
+    assert a.decision.action is PolicyAction.REDACT
+    assert a.sanitized_text == "invoice <PHONE_1>"

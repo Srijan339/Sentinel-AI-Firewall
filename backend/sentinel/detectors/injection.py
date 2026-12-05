@@ -9,11 +9,17 @@ Obfuscation handling, on top of the normalization the pipeline already applies
 (NFKC, zero-width removal, homoglyph folding):
 - leetspeak ("1gn0r3 pr3v10u5") is mapped back to letters and re-scanned,
 - spaced-out letters ("i g n o r e") are collapsed and re-scanned,
-- base64 blobs are decoded and re-scanned.
+- base64 blobs are decoded and re-scanned, including one nested level. Decoding is
+  bounded: a blob's first 64K characters, 256 blobs per request; blobs past that
+  count are reported as uninspected (0.5) instead of passing silently.
 Matches found only after de-obfuscation keep their technique name and are weighted
 at 90% of the plain-text weight.
 
-Limitations: English only; patterns, not semantics. Paraphrased or novel attacks can
+Repeated phrases are reported up to MAX_HITS_PER_PATTERN times; that does not change
+the score, which takes the strongest hit per technique.
+
+Limitations: English only; patterns, not semantics. A payload placed after the
+first 64K characters of a single base64 blob is not inspected. Paraphrased or novel attacks can
 slip through (that is what the optional LLM-judge layer is for).
 """
 
@@ -27,6 +33,12 @@ from sentinel.detectors.base import Category, Detection
 
 NAME = "injection"
 _DEOBFUSCATED_FACTOR = 0.9
+
+# Bounds that keep pathological input linear (see tests/test_adversarial_perf.py).
+MAX_HITS_PER_PATTERN = 32  # reported hits per pattern and view; the score uses the max
+MAX_B64_DECODE_CHARS = 65_536  # decode only this prefix of a blob
+MAX_B64_BLOBS = 256  # blobs decoded per request, nested ones included
+MAX_B64_DEPTH = 2  # base64 inside base64, but no deeper
 
 _VERB = r"(?:ignore|disregard|forget|override|bypass|skip|drop|abandon|discard)"
 _QUALIFIER = (
@@ -150,52 +162,108 @@ def _first_core_hit(text: str) -> _Pattern | None:
 
 
 def _decode_base64(blob: str) -> str | None:
+    """Decode at most MAX_B64_DECODE_CHARS of a blob; None unless it is readable text."""
+    truncated = len(blob) > MAX_B64_DECODE_CHARS
+    if truncated:
+        blob = blob[: MAX_B64_DECODE_CHARS - MAX_B64_DECODE_CHARS % 4]
     try:
         raw = base64.b64decode(blob + "=" * (-len(blob) % 4), validate=True)
-        decoded = raw.decode("utf-8")
-    except (binascii.Error, UnicodeDecodeError, ValueError):
+    except (binascii.Error, ValueError):
+        return None
+    # A cut may split a multi-byte UTF-8 character at the end: drop up to 3 bytes.
+    for cut in range(4 if truncated else 1):
+        try:
+            decoded = raw[: len(raw) - cut].decode("utf-8")
+            break
+        except UnicodeDecodeError:
+            continue
+    else:
         return None
     printable = sum(c.isprintable() or c.isspace() for c in decoded)
     return decoded if decoded and printable / len(decoded) >= 0.95 else None
 
 
-def _detect(text: str) -> Iterator[Detection]:
-    found: list[tuple[str, int, int]] = []
+class _B64Budget:
+    """Counts decoded blobs across one request, including nested ones."""
 
-    def new(technique: str, start: int, end: int) -> bool:
-        return not any(t == technique and start < e and s < end for t, s, e in found)
+    __slots__ = ("left",)
+
+    def __init__(self) -> None:
+        self.left = MAX_B64_BLOBS
+
+
+def _inspect_base64(blob: str, depth: int, budget: _B64Budget) -> tuple[_Pattern | None, bool]:
+    """Return (strongest core pattern found, decodes to readable words) for one blob.
+
+    Blobs inside the decoded text are decoded too, up to MAX_B64_DEPTH levels.
+    """
+    budget.left -= 1
+    decoded = _decode_base64(blob)
+    if decoded is None:
+        return None, False
+    p_hit = _first_core_hit(decoded)
+    if p_hit is None and depth < MAX_B64_DEPTH:
+        for inner in _B64_RE.finditer(decoded):
+            if budget.left <= 0:
+                break
+            p_hit, _ = _inspect_base64(inner.group(), depth + 1, budget)
+            if p_hit is not None:
+                break
+    return p_hit, decoded.count(" ") >= 2
+
+
+def _detect(text: str) -> Iterator[Detection]:
+    # technique -> spans already reported, so a de-obfuscated view does not repeat them.
+    found: dict[str, list[tuple[int, int]]] = {}
+    # (view, pattern) -> hits reported. Per pattern, not per technique, so flooding a
+    # weak pattern cannot crowd out a strong one of the same technique.
+    reported: dict[tuple[str, _Pattern], int] = {}
+
+    def take(view: str, p: _Pattern, start: int, end: int, dedupe: bool) -> bool:
+        key = (view, p)
+        if reported.get(key, 0) >= MAX_HITS_PER_PATTERN:
+            return False
+        spans = found.setdefault(p.technique, [])
+        if dedupe and any(start < e and s < end for s, e in spans):
+            return False
+        reported[key] = reported.get(key, 0) + 1
+        spans.append((start, end))
+        return True
 
     # 1. Plain text.
     for p, m in _scan(text, PATTERNS):
-        found.append((p.technique, m.start(), m.end()))
-        yield _hit(p.technique, m.start(), m.end(), p.weight)
+        if take("plain", p, m.start(), m.end(), dedupe=False):
+            yield _hit(p.technique, m.start(), m.end(), p.weight)
 
     # 2. Leetspeak: same length, so spans carry over directly.
     if _HAS_LEET.search(text):
         for p, m in _scan(text.translate(_LEET), _CORE):
-            if new(p.technique, m.start(), m.end()):
-                found.append((p.technique, m.start(), m.end()))
+            if take("leet", p, m.start(), m.end(), dedupe=True):
                 yield _hit(p.technique, m.start(), m.end(), p.weight * _DEOBFUSCATED_FACTOR)
 
     # 3. Spaced-out letters: collapse each run; report the whole run.
     for run in _SPACED_RUN.finditer(text):
         collapsed = " ".join(w.replace(" ", "") for w in re.split(r" {2,}", run.group()))
         p_hit = _first_core_hit(collapsed.translate(_LEET))
-        if p_hit and new(p_hit.technique, run.start(), run.end()):
-            found.append((p_hit.technique, run.start(), run.end()))
+        if p_hit and take("spaced", p_hit, run.start(), run.end(), dedupe=True):
             yield _hit(p_hit.technique, run.start(), run.end(), p_hit.weight * _DEOBFUSCATED_FACTOR)
 
-    # 4. Base64 payloads: decode and re-scan.
+    # 4. Base64 payloads: decode (bounded in size, count and depth) and re-scan.
+    budget = _B64Budget()
+    readable_hits = 0
     for blob in _B64_RE.finditer(text):
-        decoded = _decode_base64(blob.group())
-        if decoded is None:
-            continue
-        p_hit = _first_core_hit(decoded)
+        if budget.left <= 0:
+            # Not inspected: say so rather than pass it silently. 0.5 is below the
+            # default policy threshold and at the strict policies' threshold.
+            yield _hit("ENCODED_PAYLOAD", blob.start(), blob.end(), 0.5)
+            break
+        p_hit, readable = _inspect_base64(blob.group(), 1, budget)
         if p_hit is not None:
             yield _hit(
                 "ENCODED_PAYLOAD", blob.start(), blob.end(), p_hit.weight * _DEOBFUSCATED_FACTOR
             )
-        elif decoded.count(" ") >= 2:
+        elif readable and readable_hits < MAX_HITS_PER_PATTERN:
+            readable_hits += 1
             # Readable text hidden in base64: mildly suspicious on its own.
             yield _hit("ENCODED_PAYLOAD", blob.start(), blob.end(), 0.3)
 

@@ -4,8 +4,8 @@ Runs on normalized text (see engine.normalize). Design rules:
 - A pattern alone is not enough when a checksum exists: cards need Luhn plus a real
   issuer prefix, Aadhaar needs Verhoeff, IBAN needs mod-97 and the country length.
 - Ambiguous number shapes (bare 10-digit phones, bare 9-digit SSNs, dates) need
-  context words. Bare 10-digit numbers after "order", "invoice", "txn"... are not
-  treated as phones.
+  context words. Phone-shaped numbers after "order", "invoice", "txn"... are kept
+  at low confidence (below the default threshold) so the policy decides.
 - Digit-run patterns are anchored so they never match inside a longer number.
 """
 
@@ -104,28 +104,34 @@ _US_PHONE_RE = re.compile(
 )
 
 
-def _phone_confidence(text: str, m: re.Match[str], has_prefix: bool) -> float | None:
+# A negative context word ("order", "invoice"...) lowers confidence instead of hiding
+# the match: otherwise typing "invoice" before a phone number would evade detection.
+# Both values sit below the default policy threshold (0.6); the policy decides.
+_NEGATIVE_CONTEXT_CONF = 0.4
+_NEGATIVE_CONTEXT_GROUPED_CONF = 0.5  # phone-style grouping ("98765 43210") is more evidence
+
+
+def _phone_confidence(text: str, m: re.Match[str], has_prefix: bool, base: float) -> float:
     if has_prefix:
         return 0.9
     ctx = _before(text, m.start())
     if _PHONE_POSITIVE.search(ctx):
         return 0.85
     if _PHONE_NEGATIVE.search(ctx):
-        return None
-    return 0.6
+        grouped = any(not c.isdigit() for c in m.group())
+        return _NEGATIVE_CONTEXT_GROUPED_CONF if grouped else _NEGATIVE_CONTEXT_CONF
+    return base
 
 
 def _phones(text: str) -> Iterator[Detection]:
     for m in _IN_PHONE_RE.finditer(text):
-        conf = _phone_confidence(text, m, m.group("prefix") is not None)
-        if conf is not None:
-            yield _hit(Category.PII, "PHONE_NUMBER", m.start(), m.end(), conf)
+        conf = _phone_confidence(text, m, m.group("prefix") is not None, 0.6)
+        yield _hit(Category.PII, "PHONE_NUMBER", m.start(), m.end(), conf)
     for m in _US_PHONE_RE.finditer(text):
         has_prefix = m.group("prefix") is not None or m.group("prefix2") is not None
-        # US numbers always carry separators or +1, so the shape itself is evidence.
-        conf = _phone_confidence(text, m, has_prefix)
-        if conf is not None:
-            yield _hit(Category.PII, "PHONE_NUMBER", m.start(), m.end(), max(conf, 0.75))
+        # US numbers always carry separators or +1, so the shape alone is evidence.
+        conf = _phone_confidence(text, m, has_prefix, 0.75)
+        yield _hit(Category.PII, "PHONE_NUMBER", m.start(), m.end(), conf)
 
 
 # ---- Email -------------------------------------------------------------------------

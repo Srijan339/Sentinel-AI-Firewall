@@ -6,6 +6,7 @@ and the policy's `on_detector_error` decides; the request is never silently pass
 through as if it had been scanned.
 """
 
+from bisect import bisect_right
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field, replace
 from time import perf_counter
@@ -33,9 +34,17 @@ def resolve_overlaps(detections: Iterable[Detection]) -> tuple[Detection, ...]:
     data = [d for d in detections if d.category is not Category.INJECTION]
     injection = [d for d in detections if d.category is Category.INJECTION]
     kept: list[Detection] = []
+    # Kept spans never overlap, so sorted by start they are also sorted by end and a
+    # candidate only has to be checked against its two neighbours (O(n log n), not n^2).
+    starts: list[int] = []
+    ends: list[int] = []
     for d in sorted(data, key=lambda d: (-d.confidence, -(d.end - d.start), d.start)):
-        if all(d.end <= k.start or k.end <= d.start for k in kept):
-            kept.append(d)
+        i = bisect_right(starts, d.start)
+        if (i > 0 and ends[i - 1] > d.start) or (i < len(starts) and starts[i] < d.end):
+            continue
+        starts.insert(i, d.start)
+        ends.insert(i, d.end)
+        kept.append(d)
     return tuple(sorted(kept, key=lambda d: d.start)) + tuple(
         sorted(injection, key=lambda d: d.start)
     )
