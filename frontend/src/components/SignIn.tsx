@@ -78,6 +78,8 @@ function SignInDialog({ onClose }: { onClose: () => void }) {
         <h2 id="signin-title" className="text-lg font-semibold">
           Sign in as admin
         </h2>
+        {/* There is one admin and no username; this lets password managers file the entry. */}
+        <input type="text" name="username" value="admin" autoComplete="username" readOnly hidden />
         <p className="text-sm text-slate-400">
           Admins can change the active policy and see the stored, redacted prompts.
         </p>
