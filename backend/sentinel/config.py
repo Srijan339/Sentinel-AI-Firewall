@@ -28,7 +28,7 @@ class Settings(BaseSettings):
     provider: Literal["auto", "mock", "gemini", "openai_compat"] = "auto"
     # Standard, unprefixed name so it matches Google's docs and hosting dashboards.
     gemini_api_key: SecretStr | None = Field(default=None, validation_alias="GEMINI_API_KEY")
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.6-flash"
     openai_compat_base_url: str | None = None  # e.g. https://api.openai.com/v1
     openai_compat_api_key: SecretStr | None = None
     openai_compat_model: str | None = None

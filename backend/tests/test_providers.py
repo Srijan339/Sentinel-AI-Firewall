@@ -314,3 +314,15 @@ def test_factory_fails_loudly_on_missing_config(
 
     with pytest.raises(ValueError, match=missing):
         get_provider(Settings(_env_file=None))
+
+
+def test_default_gemini_model_is_a_current_ga_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Google limits the 2.5 models to existing users and points new projects at the
+    # 3.x Flash line; gemini-3.6-flash is GA (Gemini API changelog, July 21, 2026).
+    monkeypatch.delenv("SENTINEL_GEMINI_MODEL", raising=False)
+    settings = Settings(_env_file=None)
+
+    assert settings.gemini_model == "gemini-3.6-flash"
+    provider = get_provider(settings.model_copy(update={"gemini_api_key": SecretStr("k")}))
+    assert isinstance(provider, GeminiProvider)
+    assert provider.model == "gemini-3.6-flash"
