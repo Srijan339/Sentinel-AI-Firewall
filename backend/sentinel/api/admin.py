@@ -3,10 +3,12 @@
 Reads need an admin (key or session), or demo mode for anonymous visitors.
 Changing the active policy always needs an admin."""
 
+import csv
+import io
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Query, Request, Response
 from pydantic import BaseModel, Field, model_validator
 from starlette.concurrency import run_in_threadpool
 
@@ -18,7 +20,7 @@ from sentinel.engine.pipeline import analyze
 from sentinel.engine.policy import Policy, PolicyError, parse_policy
 from sentinel.services import ActivePolicy, Services
 from sentinel.store.audit import AuditEntry, audit_text, detection_meta, prompt_hash, record
-from sentinel.store.models import PolicyChange
+from sentinel.store.models import PolicyChange, utcnow
 from sentinel.store.queries import LogFilter, list_events, stats
 
 router = APIRouter(prefix="/api", tags=["admin"])
@@ -125,6 +127,81 @@ def get_logs(
         for item in result["items"]:
             item["redacted_prompt"] = None  # demo visitors see metadata only
     return result
+
+
+EXPORT_MAX_ROWS = 10_000
+EXPORT_COLUMNS = (
+    "id",
+    "created_at",
+    "request_id",
+    "endpoint",
+    "tenant",
+    "policy",
+    "decision",
+    "outbound_decision",
+    "status_code",
+    "risk_score",
+    "risk_level",
+    "injection_score",
+    "categories",
+    "entity_types",
+    "outbound_entity_types",
+    "provider",
+    "model",
+    "error",
+    "total_ms",
+    "redacted_prompt",
+)
+
+
+def _csv_cell(value: Any) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, list):
+        value = ";".join(str(v) for v in value)
+    text = str(value)
+    # A cell starting with one of these is a formula in Excel / Sheets / LibreOffice.
+    if text.startswith(("=", "+", "-", "@", "\t", "\r")):
+        text = "'" + text
+    return text
+
+
+@router.get("/logs/export.csv")
+def export_logs(
+    services: ServicesDep,
+    caller: Reader,
+    decision: Decision | None = None,
+    category: Category | None = None,
+    entity_type: Annotated[str | None, Query(pattern=r"^[A-Z0-9_]{1,64}$")] = None,
+    endpoint: Literal["chat", "analyze", "demo"] | None = None,
+    tenant: Annotated[str | None, Query(max_length=64)] = None,
+    since: datetime | None = None,
+    until: datetime | None = None,
+) -> Response:
+    """The filtered log (newest first, at most 10,000 rows) as CSV."""
+    f = LogFilter(
+        decision=decision,
+        category=category.value if category else None,
+        entity_type=entity_type,
+        endpoint=endpoint,
+        tenant=tenant,
+        since=since,
+        until=until,
+    )
+    items = list_events(services.db, f, page=1, limit=EXPORT_MAX_ROWS)["items"]
+    out = io.StringIO()
+    writer = csv.writer(out, lineterminator="\n")
+    writer.writerow(EXPORT_COLUMNS)
+    for item in items:
+        if not caller.is_admin:
+            item["redacted_prompt"] = None
+        writer.writerow([_csv_cell(item[c]) for c in EXPORT_COLUMNS])
+    stamp = utcnow().strftime("%Y%m%d-%H%M%S")
+    return Response(
+        out.getvalue(),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="sentinel-audit-{stamp}.csv"'},
+    )
 
 
 @router.get("/stats")
