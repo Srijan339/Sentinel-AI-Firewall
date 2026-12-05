@@ -4,8 +4,10 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import AliasChoices, Field, SecretStr
+from pydantic import AliasChoices, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from sentinel.auth.clientip import Network, parse_networks
 
 ProviderName = Literal["mock", "gemini", "openai_compat"]
 BACKEND_DIR = Path(__file__).resolve().parents[1]
@@ -56,6 +58,9 @@ class Settings(BaseSettings):
     demo_mode: bool = False
     demo_rate_limit_per_minute: int = Field(default=60, gt=0)
     demo_rate_limit_burst: int = Field(default=30, gt=0)
+    # Reverse proxies (addresses or CIDRs) whose X-Forwarded-For is believed when
+    # working out the client address for rate limits. Empty: the socket peer is used.
+    trusted_proxies: list[str] = []
     # Largest accepted request body; larger bodies get 413 before any parsing.
     max_request_bytes: int = Field(default=256 * 1024, gt=0)
     # Token bucket per tenant API key: sustained rate and burst size.
@@ -93,6 +98,16 @@ class Settings(BaseSettings):
         if self.audit_store_text is not None:
             return self.audit_store_text
         return self.env != "production"
+
+    @field_validator("trusted_proxies")
+    @classmethod
+    def _valid_networks(cls, value: list[str]) -> list[str]:
+        parse_networks(value)  # raises ValueError -> a validation error at startup
+        return value
+
+    @property
+    def trusted_proxy_networks(self) -> list[Network]:
+        return parse_networks(self.trusted_proxies)
 
     @property
     def secure_cookies(self) -> bool:

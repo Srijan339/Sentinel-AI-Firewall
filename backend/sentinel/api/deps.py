@@ -18,6 +18,7 @@ from urllib.parse import urlsplit
 from fastapi import Depends, Request
 
 from sentinel.api.errors import ApiError
+from sentinel.auth.clientip import resolve_client_ip
 from sentinel.auth.keys import Principal
 from sentinel.auth.ratelimit import RateDecision
 from sentinel.auth.sessions import csrf_matches
@@ -43,7 +44,10 @@ def session_cookie_name(settings: Settings) -> str:
 
 
 def client_ip(request: Request, services: Services) -> str:
-    return request.client.host if request.client else "unknown"
+    """The client address for rate limits; see sentinel.auth.clientip."""
+    peer = request.client.host if request.client else "unknown"
+    forwarded = request.headers.getlist("x-forwarded-for")
+    return resolve_client_ip(peer, forwarded, services.trusted_proxies)
 
 
 def _bearer(request: Request) -> str | None:

@@ -11,6 +11,7 @@ from pathlib import Path
 
 from pydantic import SecretStr
 
+from sentinel.auth.clientip import Network
 from sentinel.auth.keys import KeyStore
 from sentinel.auth.passwords import is_valid_hash
 from sentinel.auth.ratelimit import RateLimiter
@@ -85,6 +86,7 @@ class Services:
     sessions: SessionStore
     login_limiter: RateLimiter  # per client IP
     demo_limiter: RateLimiter  # per client IP, anonymous demo access
+    trusted_proxies: tuple[Network, ...]
 
 
 def build_services(
@@ -123,6 +125,7 @@ def build_services(
         demo_limiter=RateLimiter(
             per_minute=settings.demo_rate_limit_per_minute, burst=settings.demo_rate_limit_burst
         ),
+        trusted_proxies=tuple(settings.trusted_proxy_networks),
     )
 
 
