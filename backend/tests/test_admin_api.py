@@ -179,3 +179,14 @@ def test_invalid_policy_is_rejected_and_active_policy_kept(
     assert r.status_code == 422
     assert "Traceback" not in r.text
     assert body(gw.client.get("/api/policies", headers=gw.admin))["active"]["name"] == "default"
+
+
+def test_timestamps_are_utc_with_an_explicit_offset(gw: Gateway) -> None:
+    # SQLite returns naive datetimes; without an offset a browser reads them as local time.
+    gw.chat("hello")
+
+    created = body(gw.client.get("/api/logs", headers=gw.admin))["items"][0]["created_at"]
+    hour = body(gw.client.get("/api/stats", headers=gw.admin))["timeline"][0]["hour"]
+
+    assert created.endswith("+00:00")
+    assert hour.endswith("+00:00")

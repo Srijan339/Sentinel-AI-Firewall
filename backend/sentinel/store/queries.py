@@ -2,7 +2,7 @@
 
 from collections import Counter
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import Select, func, select
@@ -21,6 +21,11 @@ class LogFilter:
     tenant: str | None = None
     since: datetime | None = None
     until: datetime | None = None
+
+
+def as_utc(value: datetime) -> datetime:
+    """SQLite drops the timezone: stored values are UTC, so label them as such."""
+    return value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
 
 
 def _apply(query: Select[Any], f: LogFilter) -> Select[Any]:
@@ -44,7 +49,7 @@ def _apply(query: Select[Any], f: LogFilter) -> Select[Any]:
 def event_dict(e: AuditEvent) -> dict[str, Any]:
     return {
         "id": e.id,
-        "created_at": e.created_at.isoformat(),
+        "created_at": as_utc(e.created_at).isoformat(),
         "request_id": e.request_id,
         "endpoint": e.endpoint,
         "tenant": e.tenant,
@@ -108,7 +113,7 @@ def stats(db: Database, *, hours: int) -> dict[str, Any]:
         by_category.update(parse_tags(categories))
         by_entity.update(parse_tags(entities))
         latencies.append(total_ms)
-        hour = created.replace(minute=0, second=0, microsecond=0).isoformat()
+        hour = as_utc(created).replace(minute=0, second=0, microsecond=0).isoformat()
         timeline.setdefault(hour, Counter())[decision] += 1
     return {
         "window_hours": hours,
