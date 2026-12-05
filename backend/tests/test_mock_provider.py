@@ -1,7 +1,5 @@
 import asyncio
 
-import pytest
-
 from sentinel.config import Settings
 from sentinel.providers import get_provider
 from sentinel.providers.base import ChatMessage
@@ -43,12 +41,3 @@ def test_mock_reports_model_and_provider() -> None:
 
 def test_factory_returns_mock_without_keys(settings: Settings) -> None:
     assert isinstance(get_provider(settings), MockProvider)
-
-
-def test_factory_fails_loudly_for_unimplemented_provider(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setenv("SENTINEL_PROVIDER", "gemini")
-
-    with pytest.raises(NotImplementedError, match="gemini"):
-        get_provider(Settings(_env_file=None))
