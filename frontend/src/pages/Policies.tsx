@@ -21,7 +21,7 @@ import {
 import { categoryLookup } from '../lib/categories'
 import { useSession } from '../lib/session'
 
-const SAMPLE = 'Refund card 4432-1234-5678-9007 for jane.doe@example.com, patient ID MRN-0042.'
+const SAMPLE = 'Refund card 4432-1234-5678-9007 for jane.doe@example.com, patient ID MRN-0042917.'
 
 export function Policies() {
   const { isAdmin } = useSession()
@@ -71,6 +71,7 @@ export function Policies() {
       const next = await applyPolicy(change)
       setView(next)
       setYaml(next.active.yaml)
+      setResult(null) // the comparison was against the policy that is no longer active
       setStatus(`Applied “${next.active.name}” (version ${next.active.version}). It is active now.`)
     } catch (err) {
       setProblem(err instanceof ApiError ? err.message : 'The gateway could not be reached.')
