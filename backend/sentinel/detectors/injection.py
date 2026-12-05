@@ -10,17 +10,19 @@ Obfuscation handling, on top of the normalization the pipeline already applies
 - leetspeak ("1gn0r3 pr3v10u5") is mapped back to letters and re-scanned,
 - spaced-out letters ("i g n o r e") are collapsed and re-scanned,
 - base64 blobs are decoded and re-scanned, including one nested level. Decoding is
-  bounded: a blob's first 64K characters, 256 blobs per request; blobs past that
-  count are reported as uninspected (0.5) instead of passing silently.
+  bounded: a blob's first 64K characters, 256 blobs per request. Blobs past the count
+  cap, and blobs longer than the size cap whose prefix shows no attack, are reported
+  as uninspected (0.5) instead of passing silently.
 Matches found only after de-obfuscation keep their technique name and are weighted
 at 90% of the plain-text weight.
 
 Repeated phrases are reported up to MAX_HITS_PER_PATTERN times; that does not change
 the score, which takes the strongest hit per technique.
 
-Limitations: English only; patterns, not semantics. A payload placed after the
-first 64K characters of a single base64 blob is not inspected. Paraphrased or novel attacks can
-slip through (that is what the optional LLM-judge layer is for).
+Limitations: English only; patterns, not semantics. Paraphrased or novel attacks can
+slip through (that is what the optional LLM-judge layer is for). A payload placed
+after the first 64K characters of a single base64 blob is not decoded, only flagged
+at 0.5.
 """
 
 import base64
@@ -39,6 +41,9 @@ MAX_HITS_PER_PATTERN = 32  # reported hits per pattern and view; the score uses 
 MAX_B64_DECODE_CHARS = 65_536  # decode only this prefix of a blob
 MAX_B64_BLOBS = 256  # blobs decoded per request, nested ones included
 MAX_B64_DEPTH = 2  # base64 inside base64, but no deeper
+# Blobs not (fully) inspected because of the caps above: below the default policy
+# threshold (0.6), at the strict policies' threshold (0.5).
+_UNINSPECTED_CONF = 0.5
 
 _VERB = r"(?:ignore|disregard|forget|override|bypass|skip|drop|abandon|discard)"
 _QUALIFIER = (
@@ -253,15 +258,17 @@ def _detect(text: str) -> Iterator[Detection]:
     readable_hits = 0
     for blob in _B64_RE.finditer(text):
         if budget.left <= 0:
-            # Not inspected: say so rather than pass it silently. 0.5 is below the
-            # default policy threshold and at the strict policies' threshold.
-            yield _hit("ENCODED_PAYLOAD", blob.start(), blob.end(), 0.5)
+            # Not inspected: say so rather than pass it silently.
+            yield _hit("ENCODED_PAYLOAD", blob.start(), blob.end(), _UNINSPECTED_CONF)
             break
         p_hit, readable = _inspect_base64(blob.group(), 1, budget)
         if p_hit is not None:
             yield _hit(
                 "ENCODED_PAYLOAD", blob.start(), blob.end(), p_hit.weight * _DEOBFUSCATED_FACTOR
             )
+        elif len(blob.group()) > MAX_B64_DECODE_CHARS:
+            # Only a prefix was inspected: report the rest, like blobs past the count cap.
+            yield _hit("ENCODED_PAYLOAD", blob.start(), blob.end(), _UNINSPECTED_CONF)
         elif readable and readable_hits < MAX_HITS_PER_PATTERN:
             readable_hits += 1
             # Readable text hidden in base64: mildly suspicious on its own.

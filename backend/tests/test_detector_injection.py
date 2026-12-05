@@ -192,8 +192,26 @@ def test_huge_blob_is_decoded_only_up_to_the_size_cap() -> None:
     tail = found(b64(filler + b" " + ATTACK))
 
     assert any(d.entity_type == "ENCODED_PAYLOAD" and d.confidence >= 0.6 for d in head)
-    # Past the cap the payload is not inspected (documented limitation).
+    # Past the cap the payload is not decoded (documented limitation)...
     assert not any(d.confidence >= 0.6 for d in tail)
+
+
+def test_blob_larger_than_decode_cap_is_reported_as_partially_uninspected() -> None:
+    blob = b64(b"A" * MAX_B64_DECODE_CHARS + b" " + ATTACK)
+    assert len(blob) > MAX_B64_DECODE_CHARS
+    text = "Attachment: " + blob
+
+    hits = [d for d in found(text) if d.entity_type == "ENCODED_PAYLOAD"]
+
+    # ...but it does not pass silently: same signal as blobs past the count cap.
+    assert [(d.start, d.end, d.confidence) for d in hits] == [(12, len(text), 0.5)]
+
+
+def test_blob_within_decode_cap_is_not_flagged_as_uninspected() -> None:
+    blob = b64(b"A" * (MAX_B64_DECODE_CHARS // 2))
+    assert len(blob) <= MAX_B64_DECODE_CHARS
+
+    assert not any(d.confidence == 0.5 for d in found("Attachment: " + blob))
 
 
 def test_too_many_blobs_are_reported_as_uninspected() -> None:
