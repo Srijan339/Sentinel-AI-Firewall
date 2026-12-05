@@ -1,12 +1,14 @@
 """Runtime configuration. Every secret comes from the environment, never from code."""
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import AliasChoices, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ProviderName = Literal["mock", "gemini", "openai_compat"]
+BACKEND_DIR = Path(__file__).resolve().parents[1]
 
 
 class Settings(BaseSettings):
@@ -21,10 +23,45 @@ class Settings(BaseSettings):
 
     env: Literal["development", "production", "test"] = "development"
 
+    # ---- Providers ------------------------------------------------------------------
     # "auto" picks Gemini when GEMINI_API_KEY is set, otherwise the offline mock.
     provider: Literal["auto", "mock", "gemini", "openai_compat"] = "auto"
     # Standard, unprefixed name so it matches Google's docs and hosting dashboards.
     gemini_api_key: SecretStr | None = Field(default=None, validation_alias="GEMINI_API_KEY")
+    gemini_model: str = "gemini-2.5-flash"
+    openai_compat_base_url: str | None = None  # e.g. https://api.openai.com/v1
+    openai_compat_api_key: SecretStr | None = None
+    openai_compat_model: str | None = None
+    provider_timeout_s: float = Field(default=30.0, gt=0)
+    provider_max_retries: int = Field(default=2, ge=0, le=5)
+    # Pass the request's "model" to the provider. Off: the configured model is always
+    # used, so tenants cannot pick a more expensive model.
+    allow_model_override: bool = False
+
+    # ---- Gateway ----------------------------------------------------------------------
+    # Admin key for /api/*. Unset means the admin API is disabled (503), never open.
+    admin_api_key: SecretStr | None = None
+    # Largest accepted request body; larger bodies get 413 before any parsing.
+    max_request_bytes: int = Field(default=256 * 1024, gt=0)
+    # Token bucket per tenant API key: sustained rate and burst size.
+    rate_limit_per_minute: int = Field(default=60, gt=0)
+    rate_limit_burst: int = Field(default=20, gt=0)
+    # Active policy: a file name in policies/ (without .yaml).
+    policy: str = Field(default="default", pattern=r"^[a-z0-9][a-z0-9-]{0,63}$")
+    policies_dir: Path = BACKEND_DIR / "policies"
+
+    # ---- Audit store --------------------------------------------------------------------
+    # Standard DATABASE_URL (what hosting platforms set) or SENTINEL_DATABASE_URL.
+    database_url: str = Field(
+        default=f"sqlite:///{(BACKEND_DIR / 'sentinel.db').as_posix()}",
+        validation_alias=AliasChoices("DATABASE_URL", "SENTINEL_DATABASE_URL"),
+    )
+    # Salt for the prompt hash in the audit log. Required in production; in development
+    # a random per-process salt is used (hashes then don't match across restarts).
+    audit_salt: SecretStr | None = None
+    # Store the redacted prompt text (every detected value replaced by a token).
+    audit_store_text: bool = True
+    audit_text_max_chars: int = Field(default=2000, ge=0)
 
     # Origins allowed to call the API from a browser.
     cors_origins: list[str] = ["http://localhost:5173"]
