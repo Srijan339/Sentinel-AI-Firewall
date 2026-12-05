@@ -67,7 +67,7 @@ def _analyze(services: Services, body: AnalyzeRequest, rid: str) -> dict[str, An
             redacted_prompt=audit_text(
                 body.text, a.scan.detections, max_chars=settings.audit_text_max_chars
             )
-            if settings.audit_store_text
+            if settings.store_audit_text
             else None,
             prompt_hash=prompt_hash(services.audit_salt, body.text),
             status_code=200,

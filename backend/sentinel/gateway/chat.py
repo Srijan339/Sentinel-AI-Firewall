@@ -307,7 +307,7 @@ class _AuditBuilder:
         top = max(risks, key=lambda r: r.score)
         detections = [d for a in inbound.analyses for d in a.scan.detections]
         redacted: str | None = None
-        if settings.audit_store_text:
+        if settings.store_audit_text:
             limit = settings.audit_text_max_chars
             redacted = "\n".join(
                 f"[{role}] {audit_text(text, a.scan.detections, max_chars=limit)}"

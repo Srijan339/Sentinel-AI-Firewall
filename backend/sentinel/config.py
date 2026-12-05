@@ -60,7 +60,8 @@ class Settings(BaseSettings):
     # a random per-process salt is used (hashes then don't match across restarts).
     audit_salt: SecretStr | None = None
     # Store the redacted prompt text (every detected value replaced by a token).
-    audit_store_text: bool = True
+    # Unset: off in production, on elsewhere. See `store_audit_text`.
+    audit_store_text: bool | None = None
     audit_text_max_chars: int = Field(default=2000, ge=0)
 
     # Origins allowed to call the API from a browser.
@@ -69,6 +70,14 @@ class Settings(BaseSettings):
     # Optional detection layers, both off by default (see CLAUDE.md, "Detection design").
     enable_ner: bool = False
     enable_llm_judge: bool = False
+
+    @property
+    def store_audit_text(self) -> bool:
+        """Text that no detector recognised stays in the redacted prompt, so production
+        keeps none unless SENTINEL_AUDIT_STORE_TEXT=true says otherwise."""
+        if self.audit_store_text is not None:
+            return self.audit_store_text
+        return self.env != "production"
 
     @property
     def resolved_provider(self) -> ProviderName:
