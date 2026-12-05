@@ -69,3 +69,29 @@ class PolicyChange(Base):
     version: Mapped[int] = mapped_column(Integer)
     source: Mapped[str] = mapped_column(String(16))  # "file" | "yaml"
     yaml: Mapped[str] = mapped_column(Text)
+
+
+class DashboardSession(Base):
+    """A dashboard login. Only the SHA-256 of the cookie's session id is stored."""
+
+    __tablename__ = "dashboard_sessions"
+
+    id_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    role: Mapped[str] = mapped_column(String(16))
+    created: Mapped[float] = mapped_column(Float)  # unix time
+    last_seen: Mapped[float] = mapped_column(Float, index=True)
+
+
+class AuthEvent(Base):
+    """Who did what on the admin surface: logins, logouts and policy changes.
+    The actor is "admin-key", "session:<hash prefix>" or "anonymous"; never a secret."""
+
+    __tablename__ = "auth_events"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, index=True
+    )
+    event: Mapped[str] = mapped_column(String(32))
+    actor: Mapped[str] = mapped_column(String(64))
+    detail: Mapped[str | None] = mapped_column(String(128), default=None)

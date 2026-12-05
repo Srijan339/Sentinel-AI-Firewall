@@ -1,14 +1,17 @@
 """Admin API (/api/*): analyze, audit logs, stats and policy management.
-Every route needs the admin key."""
+
+Reads need an admin (key or session), or demo mode for anonymous visitors.
+Changing the active policy always needs an admin."""
 
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel, Field, model_validator
 from starlette.concurrency import run_in_threadpool
 
-from sentinel.api.deps import ServicesDep, require_admin
+from sentinel.api.auth import record_auth_event
+from sentinel.api.deps import Admin, Caller, Reader, ServicesDep
 from sentinel.api.errors import ApiError, request_id
 from sentinel.detectors.base import Category
 from sentinel.engine.pipeline import analyze
@@ -18,7 +21,7 @@ from sentinel.store.audit import AuditEntry, audit_text, detection_meta, prompt_
 from sentinel.store.models import PolicyChange
 from sentinel.store.queries import LogFilter, list_events, stats
 
-router = APIRouter(prefix="/api", tags=["admin"], dependencies=[Depends(require_admin)])
+router = APIRouter(prefix="/api", tags=["admin"])
 
 Decision = Literal["ALLOW", "REDACT", "BLOCK"]
 _NAME = r"^[a-z0-9][a-z0-9-]{0,63}$"
@@ -34,12 +37,12 @@ class AnalyzeRequest(BaseModel):
 
 @router.post("/analyze")
 async def analyze_text(
-    body: AnalyzeRequest, request: Request, services: ServicesDep
+    body: AnalyzeRequest, request: Request, services: ServicesDep, caller: Reader
 ) -> dict[str, Any]:
-    return await run_in_threadpool(_analyze, services, body, request_id(request))
+    return await run_in_threadpool(_analyze, services, body, request_id(request), caller)
 
 
-def _analyze(services: Services, body: AnalyzeRequest, rid: str) -> dict[str, Any]:
+def _analyze(services: Services, body: AnalyzeRequest, rid: str, caller: Caller) -> dict[str, Any]:
     if body.policy is None:
         policy = services.policies.current().policy
     else:
@@ -67,7 +70,8 @@ def _analyze(services: Services, body: AnalyzeRequest, rid: str) -> dict[str, An
             redacted_prompt=audit_text(
                 body.text, a.scan.detections, max_chars=settings.audit_text_max_chars
             )
-            if settings.store_audit_text
+            # Anonymous demo visitors' text is never stored.
+            if settings.store_audit_text and caller.is_admin
             else None,
             prompt_hash=prompt_hash(services.audit_salt, body.text),
             status_code=200,
@@ -96,6 +100,7 @@ def _analyze(services: Services, body: AnalyzeRequest, rid: str) -> dict[str, An
 @router.get("/logs")
 def get_logs(
     services: ServicesDep,
+    caller: Reader,
     page: Annotated[int, Query(ge=1, le=100_000)] = 1,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     decision: Decision | None = None,
@@ -115,12 +120,16 @@ def get_logs(
         since=since,
         until=until,
     )
-    return list_events(services.db, f, page=page, limit=limit)
+    result = list_events(services.db, f, page=page, limit=limit)
+    if not caller.is_admin:
+        for item in result["items"]:
+            item["redacted_prompt"] = None  # demo visitors see metadata only
+    return result
 
 
 @router.get("/stats")
 def get_stats(
-    services: ServicesDep, hours: Annotated[int, Query(ge=1, le=24 * 90)] = 24
+    services: ServicesDep, _: Reader, hours: Annotated[int, Query(ge=1, le=24 * 90)] = 24
 ) -> dict[str, Any]:
     return stats(services.db, hours=hours)
 
@@ -154,12 +163,12 @@ def _policy_view(services: Services) -> dict[str, Any]:
 
 
 @router.get("/policies")
-def get_policies(services: ServicesDep) -> dict[str, Any]:
+def get_policies(services: ServicesDep, _: Reader) -> dict[str, Any]:
     return _policy_view(services)
 
 
 @router.put("/policies")
-def put_policy(body: PolicyUpdate, services: ServicesDep) -> dict[str, Any]:
+def put_policy(body: PolicyUpdate, services: ServicesDep, caller: Admin) -> dict[str, Any]:
     try:
         if body.name is not None:
             new = services.library.load(body.name)
@@ -175,5 +184,6 @@ def put_policy(body: PolicyUpdate, services: ServicesDep) -> dict[str, Any]:
                 name=new.policy.name, version=new.policy.version, source=new.source, yaml=new.yaml
             )
         )
+    record_auth_event(services, "policy_change", caller.actor, new.policy.name)
     services.policies.set(new)  # hot reload: the next request uses it
     return _policy_view(services)

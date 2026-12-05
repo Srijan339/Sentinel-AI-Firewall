@@ -12,7 +12,9 @@ from pathlib import Path
 from pydantic import SecretStr
 
 from sentinel.auth.keys import KeyStore
+from sentinel.auth.passwords import is_valid_hash
 from sentinel.auth.ratelimit import RateLimiter
+from sentinel.auth.sessions import SessionStore
 from sentinel.config import Settings
 from sentinel.detectors.base import Detector
 from sentinel.detectors.injection import NAME as INJECTION_DETECTOR
@@ -80,6 +82,9 @@ class Services:
     policies: PolicyHolder
     library: PolicyLibrary
     audit_salt: SecretStr
+    sessions: SessionStore
+    login_limiter: RateLimiter  # per client IP
+    demo_limiter: RateLimiter  # per client IP, anonymous demo access
 
 
 def build_services(
@@ -88,6 +93,7 @@ def build_services(
     provider: LLMProvider | None = None,
     detectors: Sequence[Detector] | None = None,
 ) -> Services:
+    _check_password_hash(settings)
     db = Database(settings.database_url)
     db.create_all()
     all_detectors = tuple(detectors if detectors is not None else default_detectors(settings))
@@ -105,7 +111,29 @@ def build_services(
         policies=PolicyHolder(library.load(settings.policy)),
         library=library,
         audit_salt=_audit_salt(settings),
+        sessions=SessionStore(
+            db,
+            idle_s=settings.session_idle_minutes * 60,
+            absolute_s=settings.session_max_hours * 3600,
+        ),
+        login_limiter=RateLimiter(
+            per_minute=settings.login_rate_limit_per_minute,
+            burst=settings.login_rate_limit_burst,
+        ),
+        demo_limiter=RateLimiter(
+            per_minute=settings.demo_rate_limit_per_minute, burst=settings.demo_rate_limit_burst
+        ),
     )
+
+
+def _check_password_hash(settings: Settings) -> None:
+    configured = settings.admin_password_hash
+    if configured is not None and not is_valid_hash(configured.get_secret_value()):
+        # Fail at startup rather than silently disabling login.
+        raise ValueError(
+            "SENTINEL_ADMIN_PASSWORD_HASH is not a valid scrypt hash; "
+            "create one with scripts/hash_password.py"
+        )
 
 
 def _audit_salt(settings: Settings) -> SecretStr:

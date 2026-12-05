@@ -62,3 +62,35 @@ def test_manage_keys_create_list_revoke(db_url: str, capsys: pytest.CaptureFixtu
     assert "revoked" in capsys.readouterr().out
     with Database(db_url).session() as s:
         assert s.get(ApiKey, key_id) is not None
+
+
+def test_hash_password_prints_a_verifiable_hash_and_never_the_password(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from sentinel.auth.passwords import verify_password
+
+    module = load("hash_password")
+    monkeypatch.setattr(module, "hash_password", lambda p: real_hash(p, log_n=10))
+    monkeypatch.setattr(module.getpass, "getpass", lambda prompt="": "a long test password")
+
+    assert module.main([]) == 0
+    out = capsys.readouterr().out.strip()
+    assert "a long test password" not in out
+    assert verify_password(
+        "a long test password", out.removeprefix("SENTINEL_ADMIN_PASSWORD_HASH=")
+    )
+
+
+def test_hash_password_rejects_short_or_mismatched_input(monkeypatch: pytest.MonkeyPatch) -> None:
+    module = load("hash_password")
+    answers = iter(["short", "a long test password", "a different password"])
+    monkeypatch.setattr(module.getpass, "getpass", lambda prompt="": next(answers))
+
+    assert module.main([]) == 2  # too short
+    assert module.main([]) == 2  # mismatch
+
+
+def real_hash(password: str, *, log_n: int) -> str:
+    from sentinel.auth.passwords import hash_password
+
+    return hash_password(password, log_n=log_n)

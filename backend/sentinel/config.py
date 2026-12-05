@@ -41,6 +41,21 @@ class Settings(BaseSettings):
     # ---- Gateway ----------------------------------------------------------------------
     # Admin key for /api/*. Unset means the admin API is disabled (503), never open.
     admin_api_key: SecretStr | None = None
+    # Dashboard login: scrypt hash of the admin password (scripts/hash_password.py).
+    # Unset: no browser login; the admin key (for scripts) still works.
+    admin_password_hash: SecretStr | None = None
+    session_idle_minutes: int = Field(default=30, ge=1, le=24 * 60)
+    session_max_hours: int = Field(default=8, ge=1, le=24 * 7)
+    # Secure cookie with the __Host- prefix. Unset: on in production, off elsewhere
+    # (local development runs over plain http).
+    session_cookie_secure: bool | None = None
+    login_rate_limit_per_minute: int = Field(default=5, gt=0)
+    login_rate_limit_burst: int = Field(default=5, gt=0)
+    # Public demo: anonymous read-only dashboard access, rate-limited per client.
+    # Writes (PUT /api/policies) always need an admin session or the admin key.
+    demo_mode: bool = False
+    demo_rate_limit_per_minute: int = Field(default=60, gt=0)
+    demo_rate_limit_burst: int = Field(default=30, gt=0)
     # Largest accepted request body; larger bodies get 413 before any parsing.
     max_request_bytes: int = Field(default=256 * 1024, gt=0)
     # Token bucket per tenant API key: sustained rate and burst size.
@@ -78,6 +93,12 @@ class Settings(BaseSettings):
         if self.audit_store_text is not None:
             return self.audit_store_text
         return self.env != "production"
+
+    @property
+    def secure_cookies(self) -> bool:
+        if self.session_cookie_secure is not None:
+            return self.session_cookie_secure
+        return self.env == "production"
 
     @property
     def resolved_provider(self) -> ProviderName:
