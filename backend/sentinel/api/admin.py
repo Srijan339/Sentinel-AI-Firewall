@@ -106,7 +106,7 @@ def get_logs(
     decision: Decision | None = None,
     category: Category | None = None,
     entity_type: Annotated[str | None, Query(pattern=r"^[A-Z0-9_]{1,64}$")] = None,
-    endpoint: Literal["chat", "analyze"] | None = None,
+    endpoint: Literal["chat", "analyze", "demo"] | None = None,
     tenant: Annotated[str | None, Query(max_length=64)] = None,
     since: datetime | None = None,
     until: datetime | None = None,

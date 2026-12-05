@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from sentinel import __version__
-from sentinel.api import admin, auth, health, v1
+from sentinel.api import admin, auth, demo, health, v1
 from sentinel.api.errors import EdgeMiddleware, install_error_handlers
 from sentinel.config import Settings, get_settings
 from sentinel.detectors.base import Detector
@@ -39,6 +39,7 @@ def create_app(
     app.include_router(v1.router)
     app.include_router(auth.router)
     app.include_router(admin.router)
+    app.include_router(demo.router)
     return app
 
 

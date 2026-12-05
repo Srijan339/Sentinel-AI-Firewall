@@ -93,9 +93,19 @@ class Outbound:
 
 
 async def run_chat(
-    services: Services, tenant: Principal, req: ChatRequest, request_id: str
+    services: Services,
+    tenant: Principal,
+    req: ChatRequest,
+    request_id: str,
+    *,
+    demo: bool = False,
 ) -> dict[str, Any]:
+    """`demo=True` (POST /api/demo/chat): always the offline mock provider, no text in
+    the audit log, and a pipeline trace (what the LLM received and replied) in the
+    response metadata. The trace is safe to show because the mock only ever sees
+    sanitized messages."""
     started = perf_counter()
+    provider = services.demo_provider if demo else services.provider
     active = services.policies.current()
     roles = [m.role for m in req.messages]
     texts = [m.text for m in req.messages]
@@ -109,17 +119,22 @@ async def run_chat(
             key = f"inbound.{stage.stage}"
             timings[key] = round(timings.get(key, 0.0) + stage.ms, 3)
 
-    audit = _AuditBuilder(services, tenant, request_id, active.policy.name, roles, texts, inbound)
+    audit = _AuditBuilder(
+        services, tenant, request_id, active.policy.name, roles, texts, inbound, demo=demo
+    )
 
     if inbound.decision is PolicyAction.BLOCK:
         timings["total"] = _ms(started)
         await audit.save(400, timings)
+        meta = _meta(request_id, active.policy.name, inbound, None, timings)
+        if demo:
+            meta["trace"] = {"sent_messages": [], "provider_reply": None}
         raise ApiError(
             400,
             "content_filter",
             "The request was blocked by the Sentinel policy.",
             type_="sentinel_policy_violation",
-            extra={"sentinel": _meta(request_id, active.policy.name, inbound, None, timings)},
+            extra={"sentinel": meta},
         )
 
     sent = [
@@ -135,7 +150,7 @@ async def run_chat(
 
     t = perf_counter()
     try:
-        completion = await services.provider.complete(sent, params)
+        completion = await provider.complete(sent, params)
     except ProviderError as exc:
         timings["provider"] = _ms(t)
         timings["total"] = _ms(started)
@@ -169,6 +184,11 @@ async def run_chat(
 
     await audit.save(200, timings, completion=completion, outbound=outbound)
     meta = _meta(request_id, active.policy.name, inbound, outbound, timings)
+    if demo:
+        meta["trace"] = {
+            "sent_messages": [{"role": m.role, "content": m.content} for m in sent],
+            "provider_reply": completion.content,
+        }
     finish = (
         "content_filter" if outbound.decision is PolicyAction.BLOCK else completion.finish_reason
     )
@@ -300,6 +320,8 @@ class _AuditBuilder:
         roles: list[InRole],
         texts: list[str],
         inbound: Inbound,
+        *,
+        demo: bool = False,
     ) -> None:
         self._services = services
         settings = services.settings
@@ -307,7 +329,7 @@ class _AuditBuilder:
         top = max(risks, key=lambda r: r.score)
         detections = [d for a in inbound.analyses for d in a.scan.detections]
         redacted: str | None = None
-        if settings.store_audit_text:
+        if settings.store_audit_text and not demo:  # demo text is never stored
             limit = settings.audit_text_max_chars
             redacted = "\n".join(
                 f"[{role}] {audit_text(text, a.scan.detections, max_chars=limit)}"
@@ -315,7 +337,7 @@ class _AuditBuilder:
             )[: limit + 16]
         self._entry = AuditEntry(
             request_id=request_id,
-            endpoint="chat",
+            endpoint="demo" if demo else "chat",
             tenant=tenant.tenant,
             key_id=tenant.key_id,
             policy=policy,

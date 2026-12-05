@@ -23,6 +23,7 @@ from sentinel.detectors.registry import default_detectors
 from sentinel.engine.policy import Policy, PolicyError, load_policy
 from sentinel.providers import get_provider
 from sentinel.providers.base import LLMProvider
+from sentinel.providers.mock import MockProvider
 from sentinel.store.db import Database
 
 log = logging.getLogger("sentinel")
@@ -87,6 +88,8 @@ class Services:
     login_limiter: RateLimiter  # per client IP
     demo_limiter: RateLimiter  # per client IP, anonymous demo access
     trusted_proxies: tuple[Network, ...]
+    # The public demo endpoint always uses the offline mock, never a real LLM.
+    demo_provider: LLMProvider
 
 
 def build_services(
@@ -126,6 +129,7 @@ def build_services(
             per_minute=settings.demo_rate_limit_per_minute, burst=settings.demo_rate_limit_burst
         ),
         trusted_proxies=tuple(settings.trusted_proxy_networks),
+        demo_provider=MockProvider(),
     )
 
 
