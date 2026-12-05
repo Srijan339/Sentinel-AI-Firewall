@@ -63,6 +63,16 @@ def test_seed_demo_can_spread_rows_over_a_time_window(db_url: str) -> None:
     assert max(times) - min(times) > timedelta(hours=12)  # actually spread, not all "now"
 
 
+def test_seed_demo_spread_keeps_rows_in_insertion_order(db_url: str) -> None:
+    # The audit log lists newest first by id, as rows are written in time order. Backdated
+    # demo rows must keep that property, or the Audit Logs page shows them out of order.
+    assert load("seed_demo").main(["--requests", "30", "--seed", "2", "--spread-hours", "48"]) == 0
+
+    with Database(db_url).session() as s:
+        times = list(s.scalars(select(AuditEvent.created_at).order_by(AuditEvent.id)).all())
+    assert times == sorted(times)
+
+
 def test_manage_keys_create_list_revoke(db_url: str, capsys: pytest.CaptureFixture[str]) -> None:
     keys = load("manage_keys")
 

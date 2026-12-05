@@ -153,12 +153,19 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _spread(db: Database, first_id: int, hours: float, rnd: random.Random) -> None:
-    """Move this run's rows to random times in the last `hours`, so charts have a shape."""
+    """Move this run's rows to random times in the last `hours`, so charts have a shape.
+
+    The times are sorted before they are assigned, so a later id still means a later
+    time: the audit log lists rows newest first by id, as the gateway writes them.
+    """
     now = utcnow()
     with db.session() as s:
-        rows = s.scalars(select(AuditEvent).where(AuditEvent.id >= first_id)).all()
-        for row in rows:
-            row.created_at = now - timedelta(seconds=rnd.uniform(0, hours * 3600))
+        rows = s.scalars(
+            select(AuditEvent).where(AuditEvent.id >= first_id).order_by(AuditEvent.id)
+        ).all()
+        ages = sorted((rnd.uniform(0, hours * 3600) for _ in rows), reverse=True)
+        for row, age in zip(rows, ages, strict=True):
+            row.created_at = now - timedelta(seconds=age)
 
 
 if __name__ == "__main__":
