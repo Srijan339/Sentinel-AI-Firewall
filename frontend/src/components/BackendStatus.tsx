@@ -23,20 +23,19 @@ export function BackendStatus() {
   }, [])
 
   const dot =
-    state.kind === 'ok' ? 'bg-success animate-pulse' : state.kind === 'error' ? 'bg-danger' : 'bg-warning'
+    state.kind === 'ok' ? 'bg-success' : state.kind === 'error' ? 'bg-danger' : 'bg-warning'
 
   return (
     <div
-      className="rounded-xl border border-slate-700/50 bg-slate-800/50 p-4"
+      className="rounded-lg border border-slate-800 p-3"
       role="status"
       aria-live="polite"
     >
-      <div className="mb-2 flex items-center gap-2">
+      <div className="mb-2 flex items-center gap-2 text-xs text-slate-300">
         <span className={`h-2 w-2 rounded-full ${dot}`} aria-hidden="true" />
-        <span className="font-mono text-xs text-slate-400">GATEWAY</span>
+        {state.kind === 'ok' ? 'Gateway online' : state.kind === 'error' ? 'Gateway offline' : 'Connecting…'}
       </div>
-      {state.kind === 'loading' && <p className="text-xs text-slate-400">Connecting…</p>}
-      {state.kind === 'error' && <p className="text-xs text-danger">Backend unreachable</p>}
+      {state.kind === 'error' && <p className="text-xs text-danger">Start the backend, then reload.</p>}
       {state.kind === 'ok' && (
         <dl className="space-y-0.5 text-xs text-slate-400">
           <div>
@@ -45,7 +44,7 @@ export function BackendStatus() {
           </div>
           <div>
             <dt className="inline">Version: </dt>
-            <dd className="inline font-mono text-slate-300">{state.health.version}</dd>
+            <dd className="inline text-slate-300">{state.health.version}</dd>
           </div>
         </dl>
       )}
