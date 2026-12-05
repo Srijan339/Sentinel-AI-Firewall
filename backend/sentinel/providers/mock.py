@@ -1,0 +1,20 @@
+"""A deterministic, offline LLM so the whole gateway runs with no API key.
+
+It echoes the last user message verbatim. That makes redaction tokens such as
+<PERSON_1> visible in the reply, so the demo can show them being restored.
+"""
+
+from sentinel.providers.base import ChatMessage, Completion
+
+
+class MockProvider:
+    name = "mock"
+    model = "sentinel-mock-1"
+
+    async def complete(self, messages: list[ChatMessage]) -> Completion:
+        last_user = next((m.content for m in reversed(messages) if m.role == "user"), "")
+        content = (
+            f"[mock LLM] I received {len(last_user)} characters. "
+            f'Here is what reached me: "{last_user}"'
+        )
+        return Completion(content=content, model=self.model, provider=self.name)
