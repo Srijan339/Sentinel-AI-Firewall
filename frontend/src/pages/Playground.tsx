@@ -95,7 +95,6 @@ export function Playground() {
               type="button"
               onClick={() => setPrompt(p)}
               className="rounded-full border border-slate-700 px-3 py-1 text-xs text-slate-300 hover:border-slate-500 hover:text-slate-100"
-              title={p}
             >
               {['Patient record', 'Card number', 'Harmless email', 'Injection'][i]}
             </button>
