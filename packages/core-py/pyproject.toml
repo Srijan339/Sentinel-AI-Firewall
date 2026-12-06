@@ -2,7 +2,7 @@
 # Working name: it changes once the product name is decided, before any release.
 name = "tokenveil"
 version = "2.0.0"
-description = "Sentinel-AI detection engine: normalisation, detectors, scoring, policy, redaction"
+description = "TokenVeil detection engine: normalisation, detectors, scoring, policy, redaction"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12,<3.13"
