@@ -6,7 +6,7 @@ replaced by a token (whatever the policy did with it). Never stored: the raw
 prompt, the raw response, vault contents or keys.
 
 Limitation: text that no detector recognises stays in the redacted prompt. Set
-SENTINEL_AUDIT_STORE_TEXT=false to keep no text at all.
+TOKENVEIL_AUDIT_STORE_TEXT=false to keep no text at all.
 """
 
 import hashlib

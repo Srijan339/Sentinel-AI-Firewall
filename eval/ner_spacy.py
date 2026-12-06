@@ -4,9 +4,10 @@ Not a project dependency. Run it in a throwaway environment, for example:
 
     uv run --project apps/gateway --with spacy --with <model wheel> python eval/run.py --ner
 
-The model is chosen with SENTINEL_EVAL_SPACY_MODEL (default en_core_web_sm). spaCy gives
-no per-entity score, so every PERSON / PER span gets a fixed confidence of 0.7: above
-the default policy's PII threshold (0.6), so a found name is acted on.
+The model is chosen with TOKENVEIL_EVAL_SPACY_MODEL (the old name SENTINEL_EVAL_SPACY_MODEL
+still works; default en_core_web_sm). spaCy gives no per-entity score, so every PERSON /
+PER span gets a fixed confidence of 0.7: above the default policy's PII threshold (0.6),
+so a found name is acted on.
 """
 
 from __future__ import annotations
@@ -27,7 +28,11 @@ class SpacyPersonDetector:
     def __init__(self, model: str | None = None) -> None:
         import spacy  # optional: only in the throwaway environment
 
-        self.model = model or os.environ.get("SENTINEL_EVAL_SPACY_MODEL", "en_core_web_sm")
+        self.model = (
+            model
+            or os.environ.get("TOKENVEIL_EVAL_SPACY_MODEL")
+            or os.environ.get("SENTINEL_EVAL_SPACY_MODEL", "en_core_web_sm")
+        )
         # Only the entity recognizer is needed; the rest would only add latency.
         self._nlp: Any = spacy.load(self.model, exclude=["parser", "lemmatizer", "textcat"])
 

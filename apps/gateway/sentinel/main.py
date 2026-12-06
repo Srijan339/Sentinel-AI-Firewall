@@ -26,7 +26,9 @@ def create_app(
     production = settings.env == "production"
     static_dir = settings.static_dir
     if static_dir is not None and not (static_dir / "index.html").is_file():
-        raise ValueError(f"SENTINEL_STATIC_DIR has no index.html: {static_dir}")
+        raise ValueError(
+            f"TOKENVEIL_STATIC_DIR (formerly SENTINEL_STATIC_DIR) has no index.html: {static_dir}"
+        )
 
     # No interactive API docs on a public deployment.
     docs = {} if not production else {"docs_url": None, "redoc_url": None, "openapi_url": None}

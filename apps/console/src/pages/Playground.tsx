@@ -53,7 +53,7 @@ export function Playground() {
         <PageHeader title="Playground" />
         <Notice>
           The Playground sends prompts through the public demo endpoint, which is off on this
-          server. Start the backend with <code className="font-mono">SENTINEL_DEMO_MODE=true</code> to
+          server. Start the backend with <code className="font-mono">TOKENVEIL_DEMO_MODE=true</code> to
           use it. It always answers with the offline mock LLM.
         </Notice>
       </section>

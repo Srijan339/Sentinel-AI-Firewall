@@ -11,7 +11,7 @@ def get_provider(settings: Settings) -> LLMProvider:
         return MockProvider()
     if name == "gemini":
         if settings.gemini_api_key is None:
-            raise ValueError("SENTINEL_PROVIDER=gemini needs GEMINI_API_KEY")
+            raise ValueError("TOKENVEIL_PROVIDER=gemini needs GEMINI_API_KEY")
         from sentinel.providers.gemini import GeminiProvider
 
         return GeminiProvider(
@@ -23,8 +23,8 @@ def get_provider(settings: Settings) -> LLMProvider:
     if name == "openai_compat":
         if not settings.openai_compat_base_url or not settings.openai_compat_model:
             raise ValueError(
-                "SENTINEL_PROVIDER=openai_compat needs SENTINEL_OPENAI_COMPAT_BASE_URL "
-                "and SENTINEL_OPENAI_COMPAT_MODEL"
+                "TOKENVEIL_PROVIDER=openai_compat needs TOKENVEIL_OPENAI_COMPAT_BASE_URL "
+                "and TOKENVEIL_OPENAI_COMPAT_MODEL"
             )
         from sentinel.providers.openai_compat import OpenAICompatProvider
 

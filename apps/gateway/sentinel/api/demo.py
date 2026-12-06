@@ -1,6 +1,6 @@
 """Public demo endpoint (/api/demo/*) for the Playground and the Red-Team Arena.
 
-Exists only when SENTINEL_DEMO_MODE is on. It runs the full gateway pipeline with
+Exists only when TOKENVEIL_DEMO_MODE is on. It runs the full gateway pipeline with
 the offline mock LLM (never a real provider, so a public page cannot spend API
 credit), needs no tenant key, is rate-limited per client and never stores text.
 A request the policy blocks is answered with 200 and finish_reason "content_filter"

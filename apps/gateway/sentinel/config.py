@@ -1,21 +1,77 @@
-"""Runtime configuration. Every secret comes from the environment, never from code."""
+"""Runtime configuration. Every secret comes from the environment, never from code.
 
+Variables are named TOKENVEIL_<FIELD>. The old SENTINEL_<FIELD> names still work as
+deprecated aliases: see `_LegacyNameCheck` for the rules.
+"""
+
+import warnings
+from collections.abc import Mapping
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import AliasChoices, Field, SecretStr, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic.fields import FieldInfo
+from pydantic_settings import (
+    BaseSettings,
+    DotEnvSettingsSource,
+    EnvSettingsSource,
+    PydanticBaseSettingsSource,
+    SettingsConfigDict,
+)
 
 from sentinel.auth.clientip import Network, parse_networks
 
 ProviderName = Literal["mock", "gemini", "openai_compat"]
 BACKEND_DIR = Path(__file__).resolve().parents[1]
+PREFIX = "TOKENVEIL_"
+LEGACY_PREFIX = "SENTINEL_"
+
+
+class _LegacyNameCheck(PydanticBaseSettingsSource):
+    """Adds no values. Within one source of variables (the process environment, or the
+    .env files), checks each old SENTINEL_X name against its TOKENVEIL_X name:
+    - both set to different values: startup error naming both variables;
+    - old name set: FutureWarning naming it.
+    Values are compared as raw strings and never appear in a message."""
+
+    def __init__(
+        self,
+        settings_cls: type[BaseSettings],
+        layers: list[tuple[str, Mapping[str, str | None]]],
+        names: set[str],
+    ) -> None:
+        super().__init__(settings_cls)
+        self._layers = layers
+        self._names = names  # lower-case setting names without a prefix
+
+    def get_field_value(self, field: FieldInfo, field_name: str) -> tuple[Any, str, bool]:
+        return None, field_name, False  # pragma: no cover - __call__ adds nothing
+
+    def __call__(self) -> dict[str, Any]:
+        for where, env_vars in self._layers:
+            for name in sorted(self._names):
+                old = env_vars.get(LEGACY_PREFIX.lower() + name)
+                if old is None:
+                    continue
+                new = env_vars.get(PREFIX.lower() + name)
+                old_name, new_name = (LEGACY_PREFIX + name).upper(), (PREFIX + name).upper()
+                if new is not None and new != old:
+                    raise ValueError(
+                        f"{new_name} and {old_name} are both set in {where} with different "
+                        f"values; remove {old_name} (the old name)."
+                    )
+                warnings.warn(
+                    f"{old_name} is deprecated; rename it to {new_name}.",
+                    FutureWarning,
+                    stacklevel=2,
+                )
+        return {}
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_prefix="SENTINEL_",
+        env_prefix=PREFIX,
         # Repo-root .env first, then apps/gateway/.env; later files win.
         env_file=("../../.env", ".env"),
         env_file_encoding="utf-8",
@@ -71,10 +127,13 @@ class Settings(BaseSettings):
     policies_dir: Path = BACKEND_DIR / "policies"
 
     # ---- Audit store --------------------------------------------------------------------
-    # Standard DATABASE_URL (what hosting platforms set) or SENTINEL_DATABASE_URL.
+    # Standard DATABASE_URL (what hosting platforms set) first, then TOKENVEIL_DATABASE_URL,
+    # then the deprecated SENTINEL_DATABASE_URL.
     database_url: str = Field(
         default=f"sqlite:///{(BACKEND_DIR / 'sentinel.db').as_posix()}",
-        validation_alias=AliasChoices("DATABASE_URL", "SENTINEL_DATABASE_URL"),
+        validation_alias=AliasChoices(
+            "DATABASE_URL", PREFIX + "DATABASE_URL", LEGACY_PREFIX + "DATABASE_URL"
+        ),
     )
     # Salt for the prompt hash in the audit log. Required in production; in development
     # a random per-process salt is used (hashes then don't match across restarts).
@@ -95,10 +154,54 @@ class Settings(BaseSettings):
     enable_ner: bool = False
     enable_llm_judge: bool = False
 
+    @classmethod
+    def settings_customise_sources(
+        cls,
+        settings_cls: type[BaseSettings],
+        init_settings: PydanticBaseSettingsSource,
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
+    ) -> tuple[PydanticBaseSettingsSource, ...]:
+        """Earlier sources win: TOKENVEIL_ before SENTINEL_ within each source, and the
+        process environment before .env files, as before."""
+        if not isinstance(env_settings, EnvSettingsSource) or not isinstance(
+            dotenv_settings, DotEnvSettingsSource
+        ):
+            raise TypeError("unexpected pydantic-settings source types")
+        legacy_env = EnvSettingsSource(settings_cls, env_prefix=LEGACY_PREFIX)
+        # Same files as the default .env source, so Settings(_env_file=None) reads none.
+        legacy_dotenv = DotEnvSettingsSource(
+            settings_cls,
+            env_file=dotenv_settings.env_file,
+            env_file_encoding=dotenv_settings.env_file_encoding,
+            env_prefix=LEGACY_PREFIX,
+        )
+        # Setting names read with a prefix, plus database_url (an alias of each name).
+        names = {n for n, f in cls.model_fields.items() if f.validation_alias is None}
+        names.add("database_url")
+        check = _LegacyNameCheck(
+            settings_cls,
+            [
+                ("the environment", env_settings.env_vars),
+                (".env files", dotenv_settings.env_vars),
+            ],
+            names,
+        )
+        return (
+            check,
+            init_settings,
+            env_settings,
+            legacy_env,
+            dotenv_settings,
+            legacy_dotenv,
+            file_secret_settings,
+        )
+
     @property
     def store_audit_text(self) -> bool:
         """Text that no detector recognised stays in the redacted prompt, so production
-        keeps none unless SENTINEL_AUDIT_STORE_TEXT=true says otherwise."""
+        keeps none unless TOKENVEIL_AUDIT_STORE_TEXT=true says otherwise."""
         if self.audit_store_text is not None:
             return self.audit_store_text
         return self.env != "production"

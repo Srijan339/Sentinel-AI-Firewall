@@ -50,7 +50,7 @@ async def login(body: LoginRequest, request: Request, services: ServicesDep) -> 
         raise ApiError(
             503,
             "login_disabled",
-            "Dashboard login is disabled: set SENTINEL_ADMIN_PASSWORD_HASH.",
+            "Dashboard login is disabled: set TOKENVEIL_ADMIN_PASSWORD_HASH.",
             type_="server_error",
         )
     if not same_origin(request, settings):

@@ -3,7 +3,7 @@ dashboard has data. Values are synthetic (checksum-valid where needed, never rea
 
 Usage (from apps/gateway/):  uv run python scripts/seed_demo.py [--requests 200] [--seed 42]
 
-Runs the real app in-process (no server needed) against SENTINEL_DATABASE_URL /
+Runs the real app in-process (no server needed) against TOKENVEIL_DATABASE_URL /
 DATABASE_URL (default: apps/gateway/sentinel.db). This is demo data, not the Phase E
 evaluation set.
 """

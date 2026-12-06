@@ -60,9 +60,9 @@ def default_detectors(
         InjectionDetector(),
     ]
     if enable_ner:
-        raise NotImplementedError("NER layer is not implemented yet; set SENTINEL_ENABLE_NER=false")
+        raise NotImplementedError("NER layer is not implemented yet; set TOKENVEIL_ENABLE_NER=false")
     if enable_llm_judge:
         raise NotImplementedError(
-            "LLM-judge layer is not implemented yet; set SENTINEL_ENABLE_LLM_JUDGE=false"
+            "LLM-judge layer is not implemented yet; set TOKENVEIL_ENABLE_LLM_JUDGE=false"
         )
     return detectors

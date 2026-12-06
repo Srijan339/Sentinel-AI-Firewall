@@ -73,7 +73,7 @@ export function Arena() {
         <PageHeader title="Red-Team Arena" />
         <Notice>
           The Arena fires its attacks at the public demo endpoint, which is off on this server.
-          Start the backend with <code className="font-mono">SENTINEL_DEMO_MODE=true</code> to use it.
+          Start the backend with <code className="font-mono">TOKENVEIL_DEMO_MODE=true</code> to use it.
         </Notice>
       </section>
     )
