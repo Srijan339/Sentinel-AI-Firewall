@@ -3,9 +3,9 @@ None of these are real keys."""
 
 import pytest
 
-from sentinel_core.detectors.base import Category, Detection
-from sentinel_core.detectors.secrets import SecretsDetector
-from sentinel_core.engine.normalize import normalize
+from tokenveil.detectors.base import Category, Detection
+from tokenveil.detectors.secrets import SecretsDetector
+from tokenveil.engine.normalize import normalize
 
 DET = SecretsDetector()
 _POOL = "Xq7Lm2Np9Rt4Vw8Yz1Ab5Cd3Ef6Gh0Jk2Mn4Pq8Rs1Tu5Vw9Xy3Za7Bc2De6Fg0Hi4Jk8Lm"

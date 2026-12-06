@@ -1,6 +1,6 @@
 import pytest
 
-from sentinel_core.engine.normalize import normalize
+from tokenveil.engine.normalize import normalize
 
 ZWSP = "\u200b"  # zero-width space
 ZWJ = "\u200d"  # zero-width joiner

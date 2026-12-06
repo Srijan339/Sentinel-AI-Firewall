@@ -28,7 +28,7 @@ def test_export_is_csv_with_a_download_name(gw: Gateway) -> None:
 
     assert r.status_code == 200
     assert r.headers["content-type"].startswith("text/csv")
-    assert 'filename="sentinel-audit-' in r.headers["content-disposition"]
+    assert 'filename="tokenveil-audit-' in r.headers["content-disposition"]
     data = rows(r)
     assert [d["decision"] for d in data] == ["BLOCK", "REDACT", "ALLOW"]
     assert {"id", "created_at", "decision", "risk_level", "categories", "total_ms"} <= set(data[0])

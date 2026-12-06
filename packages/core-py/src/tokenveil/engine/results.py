@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from sentinel_core.detectors.base import Detection
+from tokenveil.detectors.base import Detection
 
 
 @dataclass(frozen=True, slots=True)

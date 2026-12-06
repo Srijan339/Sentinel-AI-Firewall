@@ -16,8 +16,8 @@ from time import perf_counter
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from sentinel_core.engine.pipeline import analyze
-from sentinel_core.engine.policy import load_policy
+from tokenveil.engine.pipeline import analyze
+from tokenveil.engine.policy import load_policy
 
 from sentinel.config import Settings
 from sentinel.services import detectors_for

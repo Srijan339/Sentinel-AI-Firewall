@@ -3,7 +3,7 @@ from collections.abc import Sequence
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from sentinel_core.detectors.base import Detector
+from tokenveil.detectors.base import Detector
 
 from sentinel import __version__
 from sentinel.api import admin, auth, demo, health, v1
@@ -26,11 +26,13 @@ def create_app(
     production = settings.env == "production"
     static_dir = settings.static_dir
     if static_dir is not None and not (static_dir / "index.html").is_file():
-        raise ValueError(f"SENTINEL_STATIC_DIR has no index.html: {static_dir}")
+        raise ValueError(
+            f"TOKENVEIL_STATIC_DIR (formerly SENTINEL_STATIC_DIR) has no index.html: {static_dir}"
+        )
 
     # No interactive API docs on a public deployment.
     docs = {} if not production else {"docs_url": None, "redoc_url": None, "openapi_url": None}
-    app = FastAPI(title="Sentinel-AI", version=__version__, **docs)  # type: ignore[arg-type]
+    app = FastAPI(title="TokenVeil", version=__version__, **docs)  # type: ignore[arg-type]
     app.state.settings = settings
     app.state.sentinel = build_services(settings, provider=provider, detectors=detectors)
 

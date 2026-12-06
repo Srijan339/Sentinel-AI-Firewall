@@ -68,7 +68,7 @@ _GERMAN = (
 def _get_json(url: str) -> Any:
     if not url.startswith("https://"):
         raise ValueError("https only")
-    req = urllib.request.Request(url, headers={"User-Agent": "sentinel-eval"})  # noqa: S310 - https only, checked above
+    req = urllib.request.Request(url, headers={"User-Agent": "tokenveil-eval"})  # noqa: S310 - https only, checked above
     for attempt in range(4):  # the network here drops TLS handshakes now and then
         try:
             # URL = constant https endpoint + pinned dataset name; scheme checked above.

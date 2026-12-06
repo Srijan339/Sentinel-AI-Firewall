@@ -29,10 +29,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from sentinel_core.detectors.base import Category, Detection
-from sentinel_core.engine.policy import Policy, PolicyAction, decide
-from sentinel_core.engine.results import ScanResult
-from sentinel_core.engine.scoring import score as risk_score
+from tokenveil.detectors.base import Category, Detection
+from tokenveil.engine.policy import Policy, PolicyAction, decide
+from tokenveil.engine.results import ScanResult
+from tokenveil.engine.scoring import score as risk_score
 
 DATA_CATEGORIES = (Category.PII, Category.PHI, Category.FINANCIAL, Category.SECRET)
 

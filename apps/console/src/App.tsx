@@ -28,7 +28,7 @@ function App() {
   }, [])
 
   useEffect(() => {
-    document.title = `${page.label} | Sentinel-AI`
+    document.title = `${page.label} | TokenVeil`
   }, [page])
 
   const needsSignIn = session && !session.demo_mode && session.role === null && current !== 'playground' && current !== 'arena'
@@ -40,7 +40,7 @@ function App() {
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-600">
             <Shield className="text-white" size={18} aria-hidden="true" />
           </div>
-          <span className="ml-3 hidden text-base font-semibold tracking-tight lg:block">Sentinel-AI</span>
+          <span className="ml-3 hidden text-base font-semibold tracking-tight lg:block">TokenVeil</span>
         </div>
 
         <nav className="flex-1 space-y-1 p-3" aria-label="Main">

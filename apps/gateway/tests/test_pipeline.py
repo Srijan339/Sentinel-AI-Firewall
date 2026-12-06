@@ -1,11 +1,11 @@
 from pathlib import Path
 
 import pytest
-from sentinel_core.detectors.base import Category, Detection
-from sentinel_core.detectors.ner import NerDetector
-from sentinel_core.engine.pipeline import analyze, scan
-from sentinel_core.engine.policy import PolicyAction, load_policy
-from sentinel_core.engine.redactor import restore
+from tokenveil.detectors.base import Category, Detection
+from tokenveil.detectors.ner import NerDetector
+from tokenveil.engine.pipeline import analyze, scan
+from tokenveil.engine.policy import PolicyAction, load_policy
+from tokenveil.engine.redactor import restore
 
 from sentinel.config import Settings
 from sentinel.services import detectors_for

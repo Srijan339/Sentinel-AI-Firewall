@@ -13,13 +13,13 @@ from time import perf_counter
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
-from sentinel_core.detectors.base import Detection, Detector
-from sentinel_core.engine.leakage import system_prompt_leaks
-from sentinel_core.engine.pipeline import Analysis, analyze, scan
-from sentinel_core.engine.policy import Policy, PolicyAction, decide
-from sentinel_core.engine.redactor import Vault, redact, restore
-from sentinel_core.engine.scoring import score
 from starlette.concurrency import run_in_threadpool
+from tokenveil.detectors.base import Detection, Detector
+from tokenveil.engine.leakage import system_prompt_leaks
+from tokenveil.engine.pipeline import Analysis, analyze, scan
+from tokenveil.engine.policy import Policy, PolicyAction, decide
+from tokenveil.engine.redactor import Vault, redact, restore
+from tokenveil.engine.scoring import score
 
 from sentinel.api.errors import ApiError
 from sentinel.auth.keys import Principal
@@ -32,9 +32,9 @@ from sentinel.providers.base import (
 from sentinel.services import Services
 from sentinel.store.audit import AuditEntry, audit_text, detection_meta, prompt_hash, record
 
-log = logging.getLogger("sentinel")
+log = logging.getLogger("tokenveil")
 
-# ---- Request model (the OpenAI subset Sentinel understands) -----------------------------
+# ---- Request model (the OpenAI subset TokenVeil understands) ----------------------------
 
 
 class TextPart(BaseModel):
@@ -132,7 +132,7 @@ async def run_chat(
         raise ApiError(
             400,
             "content_filter",
-            "The request was blocked by the Sentinel policy.",
+            "The request was blocked by the TokenVeil policy.",
             type_="sentinel_policy_violation",
             extra={"sentinel": meta},
         )

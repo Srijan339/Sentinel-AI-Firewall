@@ -1,7 +1,7 @@
 [project]
-name = "sentinel-ai-gateway"
+name = "tokenveil-gateway"
 version = "2.0.0"
-description = "Sentinel-AI: an OpenAI-compatible LLM firewall / AI gateway"
+description = "TokenVeil (formerly Sentinel-AI): an OpenAI-compatible LLM firewall / AI gateway"
 readme = "../../README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
@@ -10,7 +10,7 @@ dependencies = [
     "httpx2>=2.16.2",
     "pydantic-settings>=2.16.3",
     "pyyaml>=6.0.4",
-    "sentinel-firewall-core",
+    "tokenveil",
     "sqlalchemy>=2.1.9",
     "uvicorn[standard]>=0.55.0",
 ]
@@ -31,7 +31,7 @@ package = false
 
 [tool.uv.sources]
 # The detection engine lives in this repository's workspace (packages/core-py).
-sentinel-firewall-core = { workspace = true }
+tokenveil = { workspace = true }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

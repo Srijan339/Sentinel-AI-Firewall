@@ -1,4 +1,4 @@
-# Sentinel-AI: one container, frontend and API on the same origin.
+# TokenVeil (formerly Sentinel-AI): one container, frontend and API on the same origin.
 # Base images are pinned by digest; update them deliberately, not by accident.
 
 # ---- 1. Frontend: build the static bundle --------------------------------------------
@@ -23,20 +23,20 @@ COPY pyproject.toml uv.lock ./
 COPY apps/gateway/pyproject.toml apps/gateway/
 COPY packages/core-py/pyproject.toml packages/core-py/
 # Third-party dependencies first (cached until the lockfile changes) ...
-RUN uv sync --frozen --no-dev --package sentinel-ai-gateway --no-install-workspace
+RUN uv sync --frozen --no-dev --package tokenveil-gateway --no-install-workspace
 # ... then the detection engine, installed as a regular (non-editable) package, so the
 # runtime stage needs only the venv, not the packages/ sources.
 COPY packages/core-py/README.md packages/core-py/
 COPY packages/core-py/src packages/core-py/src
-RUN uv sync --frozen --no-dev --package sentinel-ai-gateway --no-editable
+RUN uv sync --frozen --no-dev --package tokenveil-gateway --no-editable
 
 # ---- 3. Runtime ----------------------------------------------------------------------
 FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 
-RUN groupadd --system --gid 10001 sentinel \
-    && useradd --system --uid 10001 --gid sentinel --home-dir /app --shell /usr/sbin/nologin sentinel \
+RUN groupadd --system --gid 10001 tokenveil \
+    && useradd --system --uid 10001 --gid tokenveil --home-dir /app --shell /usr/sbin/nologin tokenveil \
     && mkdir -p /app/data \
-    && chown sentinel:sentinel /app/data
+    && chown tokenveil:tokenveil /app/data
 
 WORKDIR /app/backend
 COPY --from=backend /app/backend/.venv /app/backend/.venv
@@ -51,11 +51,11 @@ COPY docker/entrypoint.sh /app/entrypoint.sh
 ENV PATH="/app/backend/.venv/bin:$PATH" \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    SENTINEL_STATIC_DIR=/app/static \
+    TOKENVEIL_STATIC_DIR=/app/static \
     DATABASE_URL=sqlite:////app/data/sentinel.db \
     PORT=8000
 
-USER sentinel
+USER tokenveil
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
     CMD ["python", "-c", "import os, urllib.request; urllib.request.urlopen(f\"http://127.0.0.1:{os.environ.get('PORT', '8000')}/health\", timeout=4)"]

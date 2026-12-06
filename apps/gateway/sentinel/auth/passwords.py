@@ -2,7 +2,7 @@
 password hash; no extra dependency).
 
 Format: scrypt$<log2 N>$<r>$<p>$<salt, urlsafe base64>$<key, urlsafe base64>
-Only the hash is configured (SENTINEL_ADMIN_PASSWORD_HASH); the password never is.
+Only the hash is configured (TOKENVEIL_ADMIN_PASSWORD_HASH); the password never is.
 Create one with: uv run python scripts/hash_password.py
 """
 

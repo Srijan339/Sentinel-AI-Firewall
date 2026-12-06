@@ -112,8 +112,9 @@ def test_hash_password_prints_a_verifiable_hash_and_never_the_password(
     assert module.main([]) == 0
     out = capsys.readouterr().out.strip()
     assert "a long test password" not in out
+    assert out.startswith("TOKENVEIL_ADMIN_PASSWORD_HASH=")
     assert verify_password(
-        "a long test password", out.removeprefix("SENTINEL_ADMIN_PASSWORD_HASH=")
+        "a long test password", out.removeprefix("TOKENVEIL_ADMIN_PASSWORD_HASH=")
     )
 
 

@@ -12,7 +12,7 @@ Limitations (by design, documented in the README threat model):
 import re
 from collections.abc import Iterator
 
-from sentinel_core.detectors.base import Category, Detection
+from tokenveil.detectors.base import Category, Detection
 
 NAME = "phi"
 

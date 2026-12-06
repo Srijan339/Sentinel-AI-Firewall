@@ -10,10 +10,10 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Query, Request, Response
 from pydantic import BaseModel, Field, model_validator
-from sentinel_core.detectors.base import Category
-from sentinel_core.engine.pipeline import analyze
-from sentinel_core.engine.policy import Policy, PolicyError, parse_policy
 from starlette.concurrency import run_in_threadpool
+from tokenveil.detectors.base import Category
+from tokenveil.engine.pipeline import analyze
+from tokenveil.engine.policy import Policy, PolicyError, parse_policy
 
 from sentinel.api.auth import record_auth_event
 from sentinel.api.deps import Admin, Caller, Reader, ServicesDep
@@ -200,7 +200,7 @@ def export_logs(
     return Response(
         out.getvalue(),
         media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": f'attachment; filename="sentinel-audit-{stamp}.csv"'},
+        headers={"Content-Disposition": f'attachment; filename="tokenveil-audit-{stamp}.csv"'},
     )
 
 

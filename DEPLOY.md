@@ -4,6 +4,10 @@ The demo runs as one Docker web service on Render's free plan, set up from
 [`render.yaml`](render.yaml). It uses the offline mock LLM, so it needs no provider key
 and costs nothing.
 
+`render.yaml` and the live service still use the old `SENTINEL_*` variable names. They
+are deprecated aliases of the `TOKENVEIL_*` names and keep working; each logs a warning
+at start-up. This page uses the names the service has today.
+
 ## What the free plan means for the demo
 
 These come from Render's documentation; check it again before you rely on them.
@@ -41,8 +45,10 @@ The script asks for the password twice without echoing it. The password must be 
 12 characters; use a password manager to generate one. The script prints one line:
 
 ```
-SENTINEL_ADMIN_PASSWORD_HASH=scrypt$17$8$1$...
+TOKENVEIL_ADMIN_PASSWORD_HASH=scrypt$17$8$1$...
 ```
+
+The value is the part after `=`.
 
 Copy everything **after** the `=`, starting at `scrypt$`. That is the value Render asks for.
 It holds no secret you need to protect the way a password is protected, but there's no
@@ -68,7 +74,7 @@ If the service fails to start, open its **Logs**. A missing or malformed secret 
 app at start-up with a message naming the variable, for example:
 
 ```
-ValueError: SENTINEL_ADMIN_PASSWORD_HASH is required when SENTINEL_ENV=production; ...
+ValueError: TOKENVEIL_ADMIN_PASSWORD_HASH (formerly SENTINEL_ADMIN_PASSWORD_HASH) is required when TOKENVEIL_ENV=production; ...
 ```
 
 ## 4. Environment variables
@@ -118,7 +124,7 @@ The rate limits are per client address. Render's load balancer terminates TLS an
 forwards requests over its private network, and Render doesn't publish the address range
 its proxies use. `10.0.0.0/8` is an assumption to check, not a documented fact.
 
-Sentinel believes `X-Forwarded-For` only when the connecting peer is in
+TokenVeil believes `X-Forwarded-For` only when the connecting peer is in
 `SENTINEL_TRUSTED_PROXIES`. It reads the header from the right and stops at the first
 address that isn't a trusted proxy.
 
@@ -130,7 +136,7 @@ To check it:
 3. If the peer is somewhere else, set `SENTINEL_TRUSTED_PROXIES` to that range.
    - Make it as narrow as you can. Never use `0.0.0.0/0`: that would let any client choose
      its own rate-limit address.
-   - If the address Sentinel ends up using is a Cloudflare one, Render's edge is in front.
+   - If the address TokenVeil ends up using is a Cloudflare one, Render's edge is in front.
      In that case also trust Cloudflare's published ranges (https://www.cloudflare.com/ips/).
 4. To confirm, send more than the burst limit of quick requests to `/api/demo/chat` from
    one machine (the default burst is 30). They should get `429` responses, while a request
@@ -147,15 +153,15 @@ To check it:
 ## Running the same image anywhere else
 
 ```sh
-docker build -t sentinel-ai .
+docker build -t tokenveil .
 docker run --rm -p 8000:8000 \
-  -e SENTINEL_ENV=production -e SENTINEL_DEMO_MODE=true -e SENTINEL_PROVIDER=mock \
-  -e SENTINEL_SEED_DEMO=true \
-  -e SENTINEL_AUDIT_SALT="$(python -c 'import secrets; print(secrets.token_hex(32))')" \
-  -e SENTINEL_ADMIN_PASSWORD_HASH='scrypt$...' \
-  sentinel-ai
+  -e TOKENVEIL_ENV=production -e TOKENVEIL_DEMO_MODE=true -e TOKENVEIL_PROVIDER=mock \
+  -e TOKENVEIL_SEED_DEMO=true \
+  -e TOKENVEIL_AUDIT_SALT="$(python -c 'import secrets; print(secrets.token_hex(32))')" \
+  -e TOKENVEIL_ADMIN_PASSWORD_HASH='scrypt$...' \
+  tokenveil
 ```
 
 Production mode turns on HSTS and the `Secure` cookie, which assume HTTPS. Put a
-TLS-terminating proxy in front, and set `SENTINEL_TRUSTED_PROXIES` to that proxy's
+TLS-terminating proxy in front, and set `TOKENVEIL_TRUSTED_PROXIES` to that proxy's
 address.

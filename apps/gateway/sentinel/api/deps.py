@@ -5,7 +5,7 @@ Three kinds of caller:
 - admins, on /api, with the admin key (Bearer; for scripts) or a dashboard session
   cookie (httpOnly, SameSite=Strict). Unsafe methods with a session also need the
   CSRF token and a same-origin request;
-- anonymous demo visitors, on /api read routes only, when SENTINEL_DEMO_MODE is on.
+- anonymous demo visitors, on /api read routes only, when TOKENVEIL_DEMO_MODE is on.
 """
 
 import hashlib
@@ -164,8 +164,8 @@ def _unauthenticated(settings: Settings) -> ApiError:
         return ApiError(
             503,
             "admin_api_disabled",
-            "The admin API is disabled: set SENTINEL_ADMIN_API_KEY or "
-            "SENTINEL_ADMIN_PASSWORD_HASH.",
+            "The admin API is disabled: set TOKENVEIL_ADMIN_API_KEY or "
+            "TOKENVEIL_ADMIN_PASSWORD_HASH.",
             type_="server_error",
         )
     return ApiError(

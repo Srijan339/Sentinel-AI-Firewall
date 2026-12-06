@@ -10,10 +10,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from pydantic import SecretStr
-from sentinel_core.detectors.base import Detector
-from sentinel_core.detectors.injection import NAME as INJECTION_DETECTOR
-from sentinel_core.detectors.registry import default_detectors
-from sentinel_core.engine.policy import Policy, PolicyError, load_policy
+from tokenveil.detectors.base import Detector
+from tokenveil.detectors.injection import NAME as INJECTION_DETECTOR
+from tokenveil.detectors.registry import default_detectors
+from tokenveil.engine.policy import Policy, PolicyError, load_policy
 
 from sentinel.auth.clientip import Network
 from sentinel.auth.keys import KeyStore
@@ -26,7 +26,7 @@ from sentinel.providers.base import LLMProvider
 from sentinel.providers.mock import MockProvider
 from sentinel.store.db import Database
 
-log = logging.getLogger("sentinel")
+log = logging.getLogger("tokenveil")
 
 POLICY_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 
@@ -145,13 +145,15 @@ def _check_password_hash(settings: Settings) -> None:
     if configured is None and settings.env == "production":
         # A public deployment always gets a real admin login, never a missing one.
         raise ValueError(
-            "SENTINEL_ADMIN_PASSWORD_HASH is required when SENTINEL_ENV=production; "
+            "TOKENVEIL_ADMIN_PASSWORD_HASH (formerly SENTINEL_ADMIN_PASSWORD_HASH) is required "
+            "when TOKENVEIL_ENV=production; "
             "create one with scripts/hash_password.py"
         )
     if configured is not None and not is_valid_hash(configured.get_secret_value()):
         # Fail at startup rather than silently disabling login.
         raise ValueError(
-            "SENTINEL_ADMIN_PASSWORD_HASH is not a valid scrypt hash; "
+            "TOKENVEIL_ADMIN_PASSWORD_HASH (formerly SENTINEL_ADMIN_PASSWORD_HASH) is not a valid "
+            "scrypt hash; "
             "create one with scripts/hash_password.py"
         )
 
@@ -160,6 +162,9 @@ def _audit_salt(settings: Settings) -> SecretStr:
     if settings.audit_salt is not None:
         return settings.audit_salt
     if settings.env == "production":
-        raise ValueError("SENTINEL_AUDIT_SALT is required when SENTINEL_ENV=production")
-    log.warning("SENTINEL_AUDIT_SALT not set: using a random per-process salt")
+        raise ValueError(
+            "TOKENVEIL_AUDIT_SALT (formerly SENTINEL_AUDIT_SALT) is required when "
+            "TOKENVEIL_ENV=production"
+        )
+    log.warning("TOKENVEIL_AUDIT_SALT not set: using a random per-process salt")
     return SecretStr(secrets.token_hex(32))

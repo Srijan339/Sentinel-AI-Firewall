@@ -2,7 +2,7 @@
 
 import pytest
 
-from sentinel_core.detectors.base import Category, Detection, Detector
+from tokenveil.detectors.base import Category, Detection, Detector
 
 
 class _FakeDetector:

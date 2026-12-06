@@ -23,7 +23,7 @@ from sentinel.auth.sessions import csrf_matches, csrf_token
 from sentinel.services import Services
 from sentinel.store.models import AuthEvent
 
-log = logging.getLogger("sentinel")
+log = logging.getLogger("tokenveil")
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 
@@ -50,7 +50,7 @@ async def login(body: LoginRequest, request: Request, services: ServicesDep) -> 
         raise ApiError(
             503,
             "login_disabled",
-            "Dashboard login is disabled: set SENTINEL_ADMIN_PASSWORD_HASH.",
+            "Dashboard login is disabled: set TOKENVEIL_ADMIN_PASSWORD_HASH.",
             type_="server_error",
         )
     if not same_origin(request, settings):

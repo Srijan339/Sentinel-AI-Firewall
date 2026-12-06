@@ -2,9 +2,9 @@
 
 import pytest
 
-from sentinel_core.detectors.base import Category, Detection
-from sentinel_core.detectors.regex_pii import PiiDetector
-from sentinel_core.engine.normalize import normalize
+from tokenveil.detectors.base import Category, Detection
+from tokenveil.detectors.regex_pii import PiiDetector
+from tokenveil.engine.normalize import normalize
 
 DET = PiiDetector()
 ZWSP = "\u200b"

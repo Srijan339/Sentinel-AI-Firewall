@@ -1,4 +1,4 @@
-"""Create the scrypt hash for SENTINEL_ADMIN_PASSWORD_HASH (dashboard login).
+"""Create the scrypt hash for TOKENVEIL_ADMIN_PASSWORD_HASH (dashboard login).
 
 Usage (from apps/gateway/):
   uv run python scripts/hash_password.py
@@ -25,7 +25,7 @@ def main(argv: list[str] | None = None) -> int:
     if getpass.getpass("Repeat: ") != password:
         print("The passwords do not match.", file=sys.stderr)
         return 2
-    print(f"SENTINEL_ADMIN_PASSWORD_HASH={hash_password(password)}")
+    print(f"TOKENVEIL_ADMIN_PASSWORD_HASH={hash_password(password)}")
     return 0
 
 

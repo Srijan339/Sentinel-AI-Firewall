@@ -1,7 +1,7 @@
 import pytest
 
-from sentinel_core.detectors.base import Category, Detection
-from sentinel_core.engine.scoring import RiskLevel, level_for, score
+from tokenveil.detectors.base import Category, Detection
+from tokenveil.engine.scoring import RiskLevel, level_for, score
 
 
 def det(cat: Category, entity: str, conf: float = 0.95) -> Detection:

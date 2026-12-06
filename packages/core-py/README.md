@@ -1,6 +1,6 @@
-# sentinel-firewall-core (working name)
+# tokenveil
 
-The Sentinel-AI detection engine as a standalone Python package:
+The TokenVeil (formerly Sentinel-AI) detection engine as a standalone Python package:
 
 - Unicode normalisation (zero-width characters, homoglyphs, full-width forms).
 - Detectors: personal data with checksums (Aadhaar Verhoeff, Luhn, IBAN mod-97), PAN,
@@ -10,9 +10,9 @@ The Sentinel-AI detection engine as a standalone Python package:
 ```python
 from pathlib import Path
 
-from sentinel_core.detectors.registry import default_detectors
-from sentinel_core.engine.pipeline import analyze
-from sentinel_core.engine.policy import load_policy
+from tokenveil.detectors.registry import default_detectors
+from tokenveil.engine.pipeline import analyze
+from tokenveil.engine.policy import load_policy
 
 policy = load_policy(Path("apps/gateway/policies/default.yaml"))  # from the repo root
 result = analyze("Email jane@example.com", policy, default_detectors())

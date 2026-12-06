@@ -1,8 +1,8 @@
 [project]
 # Working name: it changes once the product name is decided, before any release.
-name = "sentinel-firewall-core"
+name = "tokenveil"
 version = "2.0.0"
-description = "Sentinel-AI detection engine: normalisation, detectors, scoring, policy, redaction"
+description = "TokenVeil detection engine: normalisation, detectors, scoring, policy, redaction"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12,<3.13"
@@ -21,7 +21,7 @@ requires = ["uv_build==0.13.10"]  # exact, so the Docker build fetches the same 
 build-backend = "uv_build"
 
 [tool.uv.build-backend]
-module-name = "sentinel_core"
+module-name = "tokenveil"
 
 [dependency-groups]
 dev = [

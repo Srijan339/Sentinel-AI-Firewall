@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 from pydantic import SecretStr
-from sentinel_core.detectors.base import Category, Detection
+from tokenveil.detectors.base import Category, Detection
 
 from sentinel.auth.keys import KeyStore, hash_key, parse_key
 from sentinel.auth.ratelimit import RateLimiter
