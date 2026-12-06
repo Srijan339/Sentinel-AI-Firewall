@@ -17,7 +17,7 @@ classifiers = [
 ]
 
 [build-system]
-requires = ["uv_build>=0.13.0,<0.14"]
+requires = ["uv_build==0.13.10"]  # exact, so the Docker build fetches the same backend every time
 build-backend = "uv_build"
 
 [tool.uv.build-backend]
