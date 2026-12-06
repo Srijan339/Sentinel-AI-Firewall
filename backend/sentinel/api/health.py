@@ -15,7 +15,8 @@ class HealthResponse(BaseModel):
     provider: ProviderName
 
 
-@router.get("/health")
+# HEAD too: uptime monitors often probe with it (the body is dropped for HEAD).
+@router.api_route("/health", methods=["GET", "HEAD"])
 def health(request: Request) -> HealthResponse:
     settings: Settings = request.app.state.settings
     return HealthResponse(status="ok", version=__version__, provider=settings.resolved_provider)

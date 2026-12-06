@@ -128,3 +128,22 @@ def test_oversized_body_rejection_still_has_security_headers(
     assert "frame-ancestors 'none'" in r.headers["content-security-policy"]
     assert r.headers["x-content-type-options"] == "nosniff"
     assert r.headers["x-request-id"]  # the request id still applies to every response
+
+
+@pytest.mark.parametrize("with_frontend", [False, True])
+def test_head_health_is_answered(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, with_frontend: bool
+) -> None:
+    # Uptime monitors often send HEAD. Without its own route, HEAD /health got 405, or
+    # 404 from the static mount when the frontend is served.
+    overrides: dict[str, object] = {}
+    if with_frontend:
+        dist = tmp_path / "dist"
+        dist.mkdir()
+        (dist / "index.html").write_text("<!doctype html>", encoding="utf-8")
+        overrides["static_dir"] = dist
+    r = client(settings(tmp_path, monkeypatch, **overrides)).head("/health")
+
+    assert r.status_code == 200
+    assert r.content == b""
+    assert "frame-ancestors 'none'" in r.headers["content-security-policy"]
