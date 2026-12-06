@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from sentinel.detectors.base import Detection
+from sentinel_core.detectors.base import Detection
 
 
 @dataclass(frozen=True, slots=True)

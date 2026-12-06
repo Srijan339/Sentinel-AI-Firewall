@@ -1,11 +1,10 @@
 """Which detectors run, in which order, and which entity types exist."""
 
-from sentinel.config import Settings
-from sentinel.detectors.base import Category, Detector
-from sentinel.detectors.injection import InjectionDetector
-from sentinel.detectors.phi import PhiDetector
-from sentinel.detectors.regex_pii import PiiDetector
-from sentinel.detectors.secrets import SecretsDetector
+from sentinel_core.detectors.base import Category, Detector
+from sentinel_core.detectors.injection import InjectionDetector
+from sentinel_core.detectors.phi import PhiDetector
+from sentinel_core.detectors.regex_pii import PiiDetector
+from sentinel_core.detectors.secrets import SecretsDetector
 
 # Every entity type a detector can emit, with its category. Policies may only name
 # these, so a typo in a policy file is an error instead of a silently dead rule.
@@ -50,7 +49,9 @@ ENTITY_CATEGORIES: dict[str, Category] = {
 KNOWN_ENTITY_TYPES = frozenset(ENTITY_CATEGORIES)
 
 
-def default_detectors(settings: Settings) -> list[Detector]:
+def default_detectors(
+    *, enable_ner: bool = False, enable_llm_judge: bool = False
+) -> list[Detector]:
     """Cheapest first. Optional layers are opt-in and must exist before they can run."""
     detectors: list[Detector] = [
         PiiDetector(),
@@ -58,9 +59,9 @@ def default_detectors(settings: Settings) -> list[Detector]:
         SecretsDetector(),
         InjectionDetector(),
     ]
-    if settings.enable_ner:
+    if enable_ner:
         raise NotImplementedError("NER layer is not implemented yet; set SENTINEL_ENABLE_NER=false")
-    if settings.enable_llm_judge:
+    if enable_llm_judge:
         raise NotImplementedError(
             "LLM-judge layer is not implemented yet; set SENTINEL_ENABLE_LLM_JUDGE=false"
         )

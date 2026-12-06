@@ -2,7 +2,7 @@
 
 import pytest
 
-from sentinel.detectors.base import Category, Detection, Detector
+from sentinel_core.detectors.base import Category, Detection, Detector
 
 
 class _FakeDetector:

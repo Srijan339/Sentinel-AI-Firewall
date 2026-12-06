@@ -8,10 +8,10 @@ import httpx2
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
+from sentinel_core.detectors.base import Detector
 
 from sentinel.auth.keys import KeyStore
 from sentinel.config import Settings
-from sentinel.detectors.base import Detector
 from sentinel.main import create_app
 from sentinel.providers.base import ChatMessage, Completion, GenerationParams, LLMProvider
 from sentinel.providers.mock import MockProvider

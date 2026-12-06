@@ -13,16 +13,16 @@ from time import perf_counter
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
+from sentinel_core.detectors.base import Detection, Detector
+from sentinel_core.engine.leakage import system_prompt_leaks
+from sentinel_core.engine.pipeline import Analysis, analyze, scan
+from sentinel_core.engine.policy import Policy, PolicyAction, decide
+from sentinel_core.engine.redactor import Vault, redact, restore
+from sentinel_core.engine.scoring import score
 from starlette.concurrency import run_in_threadpool
 
 from sentinel.api.errors import ApiError
 from sentinel.auth.keys import Principal
-from sentinel.detectors.base import Detection, Detector
-from sentinel.engine.leakage import system_prompt_leaks
-from sentinel.engine.pipeline import Analysis, analyze, scan
-from sentinel.engine.policy import Policy, PolicyAction, decide
-from sentinel.engine.redactor import Vault, redact, restore
-from sentinel.engine.scoring import score
 from sentinel.providers.base import (
     ChatMessage,
     Completion,

@@ -46,8 +46,8 @@ from pydantic import SecretStr  # noqa: E402
 
 from sentinel import __version__  # noqa: E402
 from sentinel.config import Settings  # noqa: E402
-from sentinel.detectors.base import Detector  # noqa: E402
-from sentinel.engine.policy import Policy, PolicyAction  # noqa: E402
+from sentinel_core.detectors.base import Detector  # noqa: E402
+from sentinel_core.engine.policy import Policy, PolicyAction  # noqa: E402
 from sentinel.gateway.chat import _scan_inbound  # noqa: E402 - the gateway's own scan path
 from sentinel.services import Services, build_services  # noqa: E402
 

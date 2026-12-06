@@ -11,7 +11,7 @@ Limitation: paraphrased or translated leaks are not caught; this is verbatim reu
 import re
 from collections.abc import Iterable
 
-from sentinel.detectors.base import Category, Detection
+from sentinel_core.detectors.base import Category, Detection
 
 NAME = "leakage"
 SHINGLE = 8

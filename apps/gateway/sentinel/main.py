@@ -3,13 +3,13 @@ from collections.abc import Sequence
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from sentinel_core.detectors.base import Detector
 
 from sentinel import __version__
 from sentinel.api import admin, auth, demo, health, v1
 from sentinel.api.errors import EdgeMiddleware, install_error_handlers
 from sentinel.api.security import SecurityHeadersMiddleware
 from sentinel.config import Settings, get_settings
-from sentinel.detectors.base import Detector
 from sentinel.providers.base import LLMProvider
 from sentinel.services import build_services
 

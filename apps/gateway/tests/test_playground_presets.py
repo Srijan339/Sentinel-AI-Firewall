@@ -6,11 +6,11 @@ import re
 from pathlib import Path
 
 import pytest
+from sentinel_core.engine.pipeline import analyze
+from sentinel_core.engine.policy import PolicyAction, load_policy
 
 from sentinel.config import Settings
-from sentinel.detectors.registry import default_detectors
-from sentinel.engine.pipeline import analyze
-from sentinel.engine.policy import PolicyAction, load_policy
+from sentinel.services import detectors_for
 
 ROOT = Path(__file__).resolve().parents[3]
 CONSTANTS = ROOT / "apps" / "console" / "src" / "constants.ts"
@@ -31,7 +31,7 @@ def presets() -> list[str]:
 
 @pytest.mark.parametrize("prompt", presets())
 def test_no_preset_forwards_a_person_name(prompt: str) -> None:
-    result = analyze(prompt, load_policy(POLICY), default_detectors(Settings(_env_file=None)))
+    result = analyze(prompt, load_policy(POLICY), detectors_for(Settings(_env_file=None)))
 
     if result.decision.action is PolicyAction.BLOCK:
         return

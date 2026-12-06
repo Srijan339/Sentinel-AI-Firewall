@@ -10,6 +10,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from pydantic import SecretStr
+from sentinel_core.detectors.base import Detector
+from sentinel_core.detectors.injection import NAME as INJECTION_DETECTOR
+from sentinel_core.detectors.registry import default_detectors
+from sentinel_core.engine.policy import Policy, PolicyError, load_policy
 
 from sentinel.auth.clientip import Network
 from sentinel.auth.keys import KeyStore
@@ -17,10 +21,6 @@ from sentinel.auth.passwords import is_valid_hash
 from sentinel.auth.ratelimit import RateLimiter
 from sentinel.auth.sessions import SessionStore
 from sentinel.config import Settings
-from sentinel.detectors.base import Detector
-from sentinel.detectors.injection import NAME as INJECTION_DETECTOR
-from sentinel.detectors.registry import default_detectors
-from sentinel.engine.policy import Policy, PolicyError, load_policy
 from sentinel.providers import get_provider
 from sentinel.providers.base import LLMProvider
 from sentinel.providers.mock import MockProvider
@@ -29,6 +29,13 @@ from sentinel.store.db import Database
 log = logging.getLogger("sentinel")
 
 POLICY_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
+
+
+def detectors_for(settings: Settings) -> list[Detector]:
+    """The core's default detector list, with the optional layers set from settings."""
+    return default_detectors(
+        enable_ner=settings.enable_ner, enable_llm_judge=settings.enable_llm_judge
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -101,7 +108,7 @@ def build_services(
     _check_password_hash(settings)
     db = Database(settings.database_url)
     db.create_all()
-    all_detectors = tuple(detectors if detectors is not None else default_detectors(settings))
+    all_detectors = tuple(detectors if detectors is not None else detectors_for(settings))
     library = PolicyLibrary(settings.policies_dir)
     return Services(
         settings=settings,

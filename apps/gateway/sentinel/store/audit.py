@@ -16,10 +16,10 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from pydantic import SecretStr
+from sentinel_core.detectors.base import Category, Detection
+from sentinel_core.engine.pipeline import resolve_overlaps
+from sentinel_core.engine.redactor import Vault, redact
 
-from sentinel.detectors.base import Category, Detection
-from sentinel.engine.pipeline import resolve_overlaps
-from sentinel.engine.redactor import Vault, redact
 from sentinel.store.db import Database
 from sentinel.store.models import AuditEvent
 

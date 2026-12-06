@@ -8,13 +8,13 @@ from typing import Any
 import httpx2
 import pytest
 from pydantic import SecretStr
+from sentinel_core.detectors.base import Detection
 
 from sentinel.auth.keys import KeyStore
 from sentinel.config import Settings
-from sentinel.detectors.base import Detection
-from sentinel.detectors.registry import default_detectors
 from sentinel.providers.base import ProviderError
 from sentinel.providers.openai_compat import OpenAICompatProvider
+from sentinel.services import detectors_for
 from tests.gateway_helpers import (
     ADMIN_KEY,
     CARD,
@@ -275,7 +275,7 @@ class _Boom:
 
 
 def test_detector_crash_fails_closed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    detectors = [*default_detectors(Settings(_env_file=None)), _Boom()]
+    detectors = [*detectors_for(Settings(_env_file=None)), _Boom()]
     gw = make_gateway(tmp_path, monkeypatch, detectors=detectors)
 
     r = gw.chat(f"hello {EMAIL}")

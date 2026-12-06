@@ -8,7 +8,7 @@ Until then it refuses to run rather than returning nothing: an "enabled" detecto
 that silently finds nothing would give a false sense of coverage.
 """
 
-from sentinel.detectors.base import Detection
+from sentinel_core.detectors.base import Detection
 
 
 class NerDetector:

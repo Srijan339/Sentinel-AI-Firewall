@@ -11,15 +11,15 @@ from pathlib import Path
 from time import perf_counter
 
 import pytest
+from sentinel_core.detectors.base import Category, Detection
+from sentinel_core.engine.pipeline import analyze, resolve_overlaps
+from sentinel_core.engine.policy import load_policy
 
 from sentinel.config import Settings
-from sentinel.detectors.base import Category, Detection
-from sentinel.detectors.registry import default_detectors
-from sentinel.engine.pipeline import analyze, resolve_overlaps
-from sentinel.engine.policy import load_policy
+from sentinel.services import detectors_for
 
 POLICY = load_policy(Path(__file__).resolve().parents[1] / "policies" / "default.yaml")
-DETECTORS = default_detectors(Settings(_env_file=None))
+DETECTORS = detectors_for(Settings(_env_file=None))
 SIZE = 100_000
 BUDGET_S = 2.5  # per full analyze() call on 100 KB
 

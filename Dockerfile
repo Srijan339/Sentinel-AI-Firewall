@@ -21,7 +21,14 @@ ENV UV_PROJECT_ENVIRONMENT=/app/backend/.venv
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
 COPY apps/gateway/pyproject.toml apps/gateway/
+COPY packages/core-py/pyproject.toml packages/core-py/
+# Third-party dependencies first (cached until the lockfile changes) ...
 RUN uv sync --frozen --no-dev --package sentinel-ai-gateway --no-install-workspace
+# ... then the detection engine, installed as a regular (non-editable) package, so the
+# runtime stage needs only the venv, not the packages/ sources.
+COPY packages/core-py/README.md packages/core-py/
+COPY packages/core-py/src packages/core-py/src
+RUN uv sync --frozen --no-dev --package sentinel-ai-gateway --no-editable
 
 # ---- 3. Runtime ----------------------------------------------------------------------
 FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016

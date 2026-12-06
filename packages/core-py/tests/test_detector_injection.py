@@ -2,8 +2,8 @@ import base64
 
 import pytest
 
-from sentinel.detectors.base import Category, Detection
-from sentinel.detectors.injection import (
+from sentinel_core.detectors.base import Category, Detection
+from sentinel_core.detectors.injection import (
     MAX_B64_BLOBS,
     MAX_B64_DECODE_CHARS,
     MAX_B64_DEPTH,
@@ -11,7 +11,7 @@ from sentinel.detectors.injection import (
     InjectionDetector,
     injection_score,
 )
-from sentinel.engine.normalize import normalize
+from sentinel_core.engine.normalize import normalize
 
 DET = InjectionDetector()
 
@@ -327,8 +327,8 @@ def test_too_many_blobs_are_reported_as_uninspected() -> None:
 
 
 def test_every_technique_is_a_registered_injection_type() -> None:
-    from sentinel.detectors.injection import PATTERNS
-    from sentinel.detectors.registry import ENTITY_CATEGORIES
+    from sentinel_core.detectors.injection import PATTERNS
+    from sentinel_core.detectors.registry import ENTITY_CATEGORIES
 
     for p in PATTERNS:
         assert ENTITY_CATEGORIES.get(p.technique) is Category.INJECTION, p.technique

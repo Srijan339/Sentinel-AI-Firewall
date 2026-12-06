@@ -11,7 +11,7 @@ from collections.abc import Iterable
 from itertools import pairwise
 from typing import NoReturn
 
-from sentinel.detectors.base import Category, Detection
+from sentinel_core.detectors.base import Category, Detection
 
 TOKEN_LABELS: dict[str, str] = {
     "CREDIT_CARD": "CARD",

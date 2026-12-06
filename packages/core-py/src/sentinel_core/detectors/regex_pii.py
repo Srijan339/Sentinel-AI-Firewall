@@ -13,8 +13,8 @@ import re
 from collections.abc import Callable, Iterator
 from datetime import date
 
-from sentinel.detectors.base import Category, Detection
-from sentinel.detectors.checksum import IBAN_LENGTHS, iban_valid, luhn_valid, verhoeff_valid
+from sentinel_core.detectors.base import Category, Detection
+from sentinel_core.detectors.checksum import IBAN_LENGTHS, iban_valid, luhn_valid, verhoeff_valid
 
 NAME = "regex_pii"
 _CONTEXT_WINDOW = 30

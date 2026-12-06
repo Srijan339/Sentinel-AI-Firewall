@@ -11,8 +11,8 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import StrEnum
 
-from sentinel.detectors.base import Category, Detection
-from sentinel.detectors.injection import injection_score
+from sentinel_core.detectors.base import Category, Detection
+from sentinel_core.detectors.injection import injection_score
 
 
 class RiskLevel(StrEnum):

@@ -38,8 +38,8 @@ import re
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 
-from sentinel.detectors.base import Category, Detection
-from sentinel.engine.normalize import normalize
+from sentinel_core.detectors.base import Category, Detection
+from sentinel_core.engine.normalize import normalize
 
 NAME = "injection"
 _DEOBFUSCATED_FACTOR = 0.9

@@ -1,17 +1,17 @@
 from pathlib import Path
 
 import pytest
+from sentinel_core.detectors.base import Category, Detection
+from sentinel_core.detectors.ner import NerDetector
+from sentinel_core.engine.pipeline import analyze, scan
+from sentinel_core.engine.policy import PolicyAction, load_policy
+from sentinel_core.engine.redactor import restore
 
 from sentinel.config import Settings
-from sentinel.detectors.base import Category, Detection
-from sentinel.detectors.ner import NerDetector
-from sentinel.detectors.registry import default_detectors
-from sentinel.engine.pipeline import analyze, scan
-from sentinel.engine.policy import PolicyAction, load_policy
-from sentinel.engine.redactor import restore
+from sentinel.services import detectors_for
 
 POLICY = load_policy(Path(__file__).resolve().parents[1] / "policies" / "default.yaml")
-DETECTORS = default_detectors(Settings(_env_file=None))
+DETECTORS = detectors_for(Settings(_env_file=None))
 ZWSP = "\u200b"
 
 
@@ -32,7 +32,7 @@ def test_default_detectors_run_cheapest_first_and_exclude_ner() -> None:
 def test_enabling_ner_fails_loudly_until_it_exists(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("SENTINEL_ENABLE_NER", "true")
     with pytest.raises(NotImplementedError, match="NER"):
-        default_detectors(Settings(_env_file=None))
+        detectors_for(Settings(_env_file=None))
 
 
 def test_ner_stub_refuses_to_run_silently() -> None:

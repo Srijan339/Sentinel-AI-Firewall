@@ -14,7 +14,7 @@ from __future__ import annotations
 import os
 from typing import Any
 
-from sentinel.detectors.base import Category, Detection
+from sentinel_core.detectors.base import Category, Detection
 
 NAME = "ner_spacy"
 CONFIDENCE = 0.7

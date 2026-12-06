@@ -19,9 +19,8 @@ from evaluation import (
     score,
     wilson,
 )
-
-from sentinel.detectors.base import Category, Detection
-from sentinel.engine.policy import PolicyAction, load_policy
+from sentinel_core.detectors.base import Category, Detection
+from sentinel_core.engine.policy import PolicyAction, load_policy
 
 POLICIES = Path(__file__).resolve().parents[1] / "policies"
 DEFAULT = load_policy(POLICIES / "default.yaml")

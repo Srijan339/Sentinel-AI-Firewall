@@ -10,6 +10,7 @@ dependencies = [
     "httpx2>=2.16.2",
     "pydantic-settings>=2.16.3",
     "pyyaml>=6.0.4",
+    "sentinel-firewall-core",
     "sqlalchemy>=2.1.9",
     "uvicorn[standard]>=0.55.0",
 ]
@@ -27,6 +28,10 @@ dev = [
 # The supply-chain cooldown (exclude-newer) is set once for the workspace, in the
 # root pyproject.toml.
 package = false
+
+[tool.uv.sources]
+# The detection engine lives in this repository's workspace (packages/core-py).
+sentinel-firewall-core = { workspace = true }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

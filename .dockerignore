@@ -3,6 +3,9 @@
 !pyproject.toml
 !uv.lock
 !apps/gateway/pyproject.toml
+!packages/core-py/pyproject.toml
+!packages/core-py/README.md
+!packages/core-py/src/
 !apps/gateway/sentinel/
 !apps/gateway/policies/
 !apps/gateway/scripts/

@@ -4,10 +4,10 @@ from pathlib import Path
 
 import pytest
 from pydantic import SecretStr
+from sentinel_core.detectors.base import Category, Detection
 
 from sentinel.auth.keys import KeyStore, hash_key, parse_key
 from sentinel.auth.ratelimit import RateLimiter
-from sentinel.detectors.base import Category, Detection
 from sentinel.store.audit import audit_text, prompt_hash
 from sentinel.store.db import Database
 from sentinel.store.models import ApiKey

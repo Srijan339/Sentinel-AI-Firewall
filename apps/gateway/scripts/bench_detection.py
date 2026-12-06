@@ -16,10 +16,11 @@ from time import perf_counter
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from sentinel_core.engine.pipeline import analyze
+from sentinel_core.engine.policy import load_policy
+
 from sentinel.config import Settings
-from sentinel.detectors.registry import default_detectors
-from sentinel.engine.pipeline import analyze
-from sentinel.engine.policy import load_policy
+from sentinel.services import detectors_for
 
 _FILLER = (
     "The quarterly review covered vendor onboarding, the migration timeline and open "
@@ -50,7 +51,7 @@ def main() -> None:
     args = parser.parse_args()
 
     policy = load_policy(Path(__file__).resolve().parents[1] / "policies" / "default.yaml")
-    detectors = default_detectors(Settings(_env_file=None))
+    detectors = detectors_for(Settings(_env_file=None))
 
     print(f"Python {platform.python_version()} on {platform.system()} {platform.machine()}")
     print(f"{args.iterations} iterations per prompt after 50 warm-up runs; times in ms\n")
