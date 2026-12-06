@@ -115,3 +115,16 @@ def test_missing_static_dir_is_a_startup_error(
 ) -> None:
     with pytest.raises(ValueError, match="SENTINEL_STATIC_DIR"):
         create_app(settings(tmp_path, monkeypatch, static_dir=tmp_path / "missing"))
+
+
+def test_oversized_body_rejection_still_has_security_headers(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The body-size limit answers before the app runs; that 413 must be covered too.
+    c = client(settings(tmp_path, monkeypatch, max_request_bytes=64))
+    r = c.post("/v1/chat/completions", content=b"x" * 1000)
+
+    assert r.status_code == 413
+    assert "frame-ancestors 'none'" in r.headers["content-security-policy"]
+    assert r.headers["x-content-type-options"] == "nosniff"
+    assert r.headers["x-request-id"]  # the request id still applies to every response

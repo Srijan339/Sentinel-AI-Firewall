@@ -42,9 +42,11 @@ def create_app(
         allow_headers=["Authorization", "Content-Type"],
         expose_headers=["X-Request-ID", "Retry-After"],
     )
-    app.add_middleware(SecurityHeadersMiddleware, hsts=production)
-    # Added last, so it runs first: request id and the body size limit apply to all.
+    # Request id and the body size limit apply to everything inside this layer.
     app.add_middleware(EdgeMiddleware, max_body_bytes=settings.max_request_bytes)
+    # Added last, so it is the outermost layer: even responses EdgeMiddleware sends
+    # itself (413 for an oversized body) get the security headers.
+    app.add_middleware(SecurityHeadersMiddleware, hsts=production)
     app.include_router(health.router)
     app.include_router(v1.router)
     app.include_router(auth.router)
