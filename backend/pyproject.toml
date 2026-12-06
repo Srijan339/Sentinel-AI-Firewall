@@ -49,3 +49,8 @@ strict = true
 plugins = ["pydantic.mypy"]
 files = ["sentinel", "tests", "../eval"]
 mypy_path = "../eval"
+
+[[tool.mypy.overrides]]
+# Optional, only in the throwaway NER measurement environment (eval/ner_spacy.py).
+module = ["spacy", "spacy.*"]
+ignore_missing_imports = true

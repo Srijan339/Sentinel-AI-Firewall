@@ -12,6 +12,7 @@ from evaluation import (
     Example,
     LabelError,
     Prediction,
+    actionable,
     gold_decision,
     load_dataset,
     parse_example,
@@ -230,3 +231,18 @@ def test_entity_recall_by_language_and_obfuscation() -> None:
 
 def test_example_type_is_exported() -> None:
     assert Example.__name__ == "Example"
+
+
+def test_only_detections_the_policy_acts_on_are_counted() -> None:
+    # A weak hint below the rule's min_confidence is ignored by decide(), so the
+    # metrics ignore it too; a detection at the threshold counts.
+    weak = det(Category.INJECTION, "ENCODED_PAYLOAD", 0, 4, 0.3)
+    at = det(
+        Category.PII,
+        "EMAIL",
+        5,
+        9,
+        DEFAULT.rule_for(det(Category.PII, "EMAIL", 0, 1)).min_confidence,
+    )
+    kept = actionable(((weak, at), ()), DEFAULT)
+    assert kept == ((at,), ())

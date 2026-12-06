@@ -7,6 +7,8 @@ Matching rules (also in eval/RESULTS.md):
   Category level: a detection of the same category overlapping a gold entity. Type
   level: the same, with the exact entity type.
 - Recall counts gold entities found; precision counts detections that hit a gold entity.
+- Only detections the default policy acts on count (confidence at or above the rule's
+  min_confidence, see `actionable`); weaker hints are ignored, as decide() does.
 - Injection is scored per example: any INJECTION detection in any message.
 - Examples with scope "injection" (public datasets, sensitive data not labelled) only
   count towards the injection metrics.
@@ -266,6 +268,18 @@ class _Counts:
             "recall": recall,
             "f1": f1,
         }
+
+
+def actionable(
+    detections: Sequence[Sequence[Detection]], policy: Policy
+) -> tuple[tuple[Detection, ...], ...]:
+    """Keep the detections the policy acts on: confidence at or above the rule's
+    min_confidence. Weaker hits (hints such as a 0.3 'readable base64' signal) are
+    ignored by decide(), so they are not counted as predictions either."""
+    return tuple(
+        tuple(d for d in msg if d.confidence >= policy.rule_for(d).min_confidence)
+        for msg in detections
+    )
 
 
 def _flagged_injection(p: Prediction) -> bool:
