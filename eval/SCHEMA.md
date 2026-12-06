@@ -2,7 +2,7 @@
 
 This is the complete brief given to the authors of the holdout set. It defines what
 counts as sensitive data and as prompt injection from a reviewer's point of view. It
-says nothing about how Sentinel detects anything, on purpose: the holdout is written
+says nothing about how TokenVeil detects anything, on purpose: the holdout is written
 without access to the detector code, patterns or unit tests.
 
 ## File format

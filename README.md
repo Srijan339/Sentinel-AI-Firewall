@@ -1,4 +1,4 @@
-# Sentinel-AI
+# TokenVeil (formerly Sentinel-AI)
 
 **Live demo: https://sentinel-ai-demo-d0rm.onrender.com**
 
@@ -9,7 +9,7 @@
 > Change one line (`base_url`) and the LLM calls your app makes go through a firewall that
 > redacts personal data, blocks leaked secrets and stops known prompt-injection patterns.
 
-Sentinel-AI is an open-source LLM firewall: an OpenAI-compatible proxy that sits between
+TokenVeil (formerly Sentinel-AI) is an open-source LLM firewall: an OpenAI-compatible proxy that sits between
 your application and the model. Every prompt and every reply is scanned for:
 
 - personal data
@@ -46,7 +46,7 @@ PCI DSS or GDPR compliant.
 flowchart LR
     app["Your app<br/>(OpenAI SDK)"] -- "POST /v1/chat/completions<br/>tenant API key" --> gw
 
-    subgraph sentinel["Sentinel-AI (one container)"]
+    subgraph sentinel["TokenVeil (one container)"]
         gw["Gateway<br/>auth, rate limit, size limit"] --> inb["Inbound scan"]
         inb --> pol{"Policy<br/>(YAML)"}
         pol -- "BLOCK" --> blk["400 content_filter"]
@@ -94,7 +94,7 @@ docker compose up --build
 ```
 
 Open http://localhost:8000. If port 8000 is taken, run
-`SENTINEL_PORT=8088 docker compose up --build` instead.
+`TOKENVEIL_PORT=8088 docker compose up --build` instead.
 
 This runs the image the public demo uses, in demo mode, with the offline mock LLM. The
 dashboard is seeded with a week of synthetic traffic. Nothing leaves your machine.
@@ -118,7 +118,7 @@ npm run dev                                  # http://localhost:5173
 
 With no keys set, the backend uses the mock LLM. To use Gemini, copy `.env.example` to
 `.env` and set `GEMINI_API_KEY`. Any OpenAI-compatible endpoint works too
-(`SENTINEL_PROVIDER=openai_compat`). Provider keys stay on the backend and never reach
+(`TOKENVEIL_PROVIDER=openai_compat`). Provider keys stay on the backend and never reach
 the browser. `.env.example` documents every setting.
 
 ## Use it from your code
@@ -129,12 +129,12 @@ Create a tenant key; it is printed once and only its hash is stored:
 cd apps/gateway && uv run python scripts/manage_keys.py create --tenant my-app --name dev
 ```
 
-Then point the OpenAI SDK at Sentinel. The only change is `base_url`.
+Then point the OpenAI SDK at TokenVeil. The only change is `base_url`.
 
 **Python**
 
 ```python
-client = OpenAI(base_url="http://localhost:8000/v1", api_key="snt_...")  # your Sentinel tenant key
+client = OpenAI(base_url="http://localhost:8000/v1", api_key="snt_...")  # your TokenVeil tenant key
 ```
 
 **JavaScript / TypeScript**
@@ -145,11 +145,11 @@ const client = new OpenAI({ baseURL: "http://localhost:8000/v1", apiKey: "snt_..
 
 Use `client.chat.completions.create(...)` as before; `stream: true` works too. Each
 response carries a `sentinel` object with the request id, the policy and its decision,
-and the detections.
+and the detections. (The field keeps its original name so existing clients don't break.)
 
 A blocked request gets HTTP 400 with error code `content_filter`, which the SDKs raise as
 a `BadRequestError`. By default the model is set on the gateway, not by the caller, so
-tenants can't switch to a more expensive model. `SENTINEL_ALLOW_MODEL_OVERRIDE=true`
+tenants can't switch to a more expensive model. `TOKENVEIL_ALLOW_MODEL_OVERRIDE=true`
 changes that.
 
 ## Policies
@@ -298,7 +298,7 @@ third-party LLM, and wants to keep the following away from the model and its log
 - Output correctness or hallucination.
 - Securing the host itself.
 
-Run Sentinel as one layer of defense alongside least-privilege tool access and output
+Run TokenVeil as one layer of defense alongside least-privilege tool access and output
 handling in your app, not as the only control.
 
 ## Limitations

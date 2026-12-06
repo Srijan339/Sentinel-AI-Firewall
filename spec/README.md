@@ -1,7 +1,7 @@
-# Sentinel behaviour specification: shared test vectors
+# TokenVeil behaviour specification: shared test vectors
 
 This folder pins down the engine's observable behaviour as data. Any implementation of
-the Sentinel engine (today the Python core; later, possibly, a TypeScript port) must
+the TokenVeil engine (today the Python core; later, possibly, a TypeScript port) must
 reproduce these outputs exactly.
 
 | File | What it is |

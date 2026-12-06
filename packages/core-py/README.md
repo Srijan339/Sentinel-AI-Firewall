@@ -1,6 +1,6 @@
-# tokenveil (working name)
+# tokenveil
 
-The Sentinel-AI detection engine as a standalone Python package:
+The TokenVeil (formerly Sentinel-AI) detection engine as a standalone Python package:
 
 - Unicode normalisation (zero-width characters, homoglyphs, full-width forms).
 - Detectors: personal data with checksums (Aadhaar Verhoeff, Luhn, IBAN mod-97), PAN,
