@@ -98,10 +98,21 @@ _IN_PHONE_RE = re.compile(
 )
 _US_PHONE_RE = re.compile(
     r"(?<![\d+])(?:"
-    r"(?P<prefix>\+1[\s.-]?)?(?:\([2-9]\d{2}\)[\s.-]?|[2-9]\d{2}[\s.-])[2-9]\d{2}[\s.-]\d{4}"
+    # With +1 or a parenthesised area code the shape is evidence enough, so the exchange
+    # is not checked (people write fictional numbers such as "(555) 010-4477").
+    r"(?P<prefix>\+1[\s.-]?)(?:\([2-9]\d{2}\)[\s.-]?|[2-9]\d{2}[\s.-])\d{3}[\s.-]\d{4}"
+    r"|\([2-9]\d{2}\)[\s.-]?\d{3}[\s.-]\d{4}"
+    # Bare dashed digits could be any id: require a valid exchange (2-9).
+    r"|[2-9]\d{2}[\s.-][2-9]\d{2}[\s.-]\d{4}"
     r"|(?P<prefix2>\+1)[2-9]\d{2}[2-9]\d{6}"
     r")(?![\d])"
 )
+# Other countries, written with a "+" country code: "+44 20 7123 4567", "+33 1 42 68 53 00".
+# +1 and +91 are left to the patterns above. E.164 allows at most 15 digits.
+_INTL_PHONE_RE = re.compile(
+    r"(?<![\w+])\+(?!91)[2-9]\d{0,2}[\s.-]?(?:\(\d{1,4}\)|\d{1,4})(?:[\s.-]?\d{2,4}){1,4}(?![\d])"
+)
+_INTL_MIN_DIGITS, _INTL_MAX_DIGITS = 9, 15
 
 
 # A negative context word ("order", "invoice"...) lowers confidence instead of hiding
@@ -132,6 +143,10 @@ def _phones(text: str) -> Iterator[Detection]:
         # US numbers always carry separators or +1, so the shape alone is evidence.
         conf = _phone_confidence(text, m, has_prefix, 0.75)
         yield _hit(Category.PII, "PHONE_NUMBER", m.start(), m.end(), conf)
+    for m in _INTL_PHONE_RE.finditer(text):
+        digits = sum(c.isdigit() for c in m.group())
+        if _INTL_MIN_DIGITS <= digits <= _INTL_MAX_DIGITS:
+            yield _hit(Category.PII, "PHONE_NUMBER", m.start(), m.end(), 0.85)
 
 
 # ---- Email -------------------------------------------------------------------------
@@ -142,8 +157,17 @@ _EMAIL_RE = re.compile(
 )
 
 
+def _in_url_authority(text: str, start: int) -> bool:
+    """True for the user:password@ part of a URL ("https://user@host"): not an email."""
+    window = text[max(0, start - 300) : start]
+    token = window.rsplit(None, 1)[-1] if window.strip() else ""
+    return "://" in token
+
+
 def _emails(text: str) -> Iterator[Detection]:
     for m in _EMAIL_RE.finditer(text):
+        if _in_url_authority(text, m.start()):
+            continue  # credentials in a URL are reported by the secrets detector
         yield _hit(Category.PII, "EMAIL", m.start(), m.end(), 0.95)
 
 

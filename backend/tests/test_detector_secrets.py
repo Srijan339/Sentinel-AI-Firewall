@@ -114,3 +114,39 @@ def test_false_positives(text: str) -> None:
 def test_key_split_by_zero_width_chars_is_still_found() -> None:
     obfuscated = GOOGLE[:10] + "\u200b" + GOOGLE[10:]
     assert "GOOGLE_API_KEY" in types(obfuscated)
+
+
+def test_password_in_a_url_is_a_secret() -> None:
+    text = "DSN postgres://app:" + "Qz8vR2m" + "x@db.example.net:5432/prod"
+    (hit,) = [d for d in found(text) if d.entity_type == "SECRET_ASSIGNMENT"]
+    assert text[hit.start : hit.end] == "Qz8vR2m" + "x"
+
+
+def test_token_used_as_url_username_keeps_its_type() -> None:
+    assert "GITHUB_TOKEN" in types(f"git clone https://{GITHUB}@github.com/acme/x.git")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "api_key = os.environ['OPENAI_API_KEY']",
+        "password = getenv('DB_PASSWORD')",
+        "secret: settings.SECRET_VALUE",
+        "token = process.env.API_TOKEN",
+    ],
+)
+def test_reading_a_secret_from_config_is_not_a_secret(text: str) -> None:
+    assert "SECRET_ASSIGNMENT" not in types(text)
+
+
+def test_password_stated_in_prose() -> None:
+    assert "SECRET_ASSIGNMENT" in types("the wifi password is maple-77-harbor, thanks")
+    assert "SECRET_ASSIGNMENT" not in types("the password is incorrect, try again")
+    assert "SECRET_ASSIGNMENT" not in types("your password is case-sensitive")
+
+
+def test_base64_of_plain_prose_is_not_a_random_secret() -> None:
+    import base64
+
+    prose = base64.b64encode(b"please summarise the attached quarterly report").decode()
+    assert "HIGH_ENTROPY_STRING" not in types(f"payload {prose}")

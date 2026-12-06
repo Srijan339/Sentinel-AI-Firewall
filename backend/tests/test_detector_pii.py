@@ -367,3 +367,35 @@ def test_benign_business_text_has_no_pii() -> None:
         "Ship 250 units by 2025-11-30; PO 45001234 covers it."
     )
     assert found(text) == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "call me at (212) 012-3456",  # parenthesised area code: shape is evidence enough
+        "+1 212 012 3456",
+        "Paris office +33 1 42 68 53 00",
+        "London: +44 20 7123 4567",
+        "Berlin +49 30 901820",
+    ],
+)
+def test_other_phone_formats(text: str) -> None:
+    assert "PHONE_NUMBER" in types(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "the delta was +12 on Monday and +3 on Tuesday",
+        "score 212-012-3456",  # bare dashed digits with an invalid exchange: not a phone
+        "temperature +20 30 degrees",
+    ],
+)
+def test_other_phone_format_false_positives(text: str) -> None:
+    assert "PHONE_NUMBER" not in types(text)
+
+
+def test_url_credentials_are_not_an_email() -> None:
+    assert "EMAIL" not in types("git clone https://token123@git.example.com/repo.git")
+    assert "EMAIL" not in types("postgres://app:s3cretpw@db.example.net:5432/prod")
+    assert "EMAIL" in types("mail ops@example.net or see https://example.net")

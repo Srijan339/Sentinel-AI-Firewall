@@ -7,6 +7,8 @@ The entropy fallback is deliberately conservative:
 Hex strings (git SHAs, UUIDs) top out at 4.0 bits/char and are never flagged.
 """
 
+import base64
+import binascii
 import math
 import re
 from collections import Counter
@@ -50,6 +52,22 @@ _ASSIGNMENT_RE = re.compile(
     r"\s*[:=]\s*[\"']?(?P<v>[^\s\"'<>]{8,})",
     re.I,
 )
+# Reading a secret from config is not a secret: os.environ[...], getenv(...),
+# settings.SECRET_VALUE, process.env.API_TOKEN.
+_CONFIG_LOOKUP_RE = re.compile(
+    r"(?:[A-Za-z_]\w*\.)*[A-Za-z_]\w*\s*[\[(]|(?:[A-Za-z_]\w*\.)+[A-Za-z_]\w*$"
+)
+# "the wifi password is maple-77-harbor": a value with a digit or symbol, so prose such
+# as "the password is incorrect" does not count.
+_PROSE_PASSWORD_RE = re.compile(
+    r"(?<![A-Za-z0-9])(?:password|passwd|passcode|passphrase)\s+is\s+[\"']?"
+    r"(?P<v>(?=[^\s\"'<>,]*[\d!@#$%^&*])[^\s\"'<>,]{6,})",
+    re.I,
+)
+# scheme://user:password@host
+_URL_PASSWORD_RE = re.compile(
+    r"(?<![A-Za-z0-9+.-])[a-z][a-z0-9+.-]*://[^\s:/@]+:(?P<v>[^\s@/]+)@", re.I
+)
 _TOKEN_RE = re.compile(r"(?<![A-Za-z0-9+/=_\-])[A-Za-z0-9+/=_\-]{20,}(?![A-Za-z0-9+/=_\-])")
 
 
@@ -74,6 +92,16 @@ def _looks_random(token: str) -> bool:
     return classes == 2 and len(token) >= 32 and entropy >= ENTROPY_THRESHOLD_2_CLASSES
 
 
+def _is_base64_prose(token: str) -> bool:
+    """Base64 that decodes to readable words is encoded text, not a random credential
+    (the injection detector inspects it)."""
+    try:
+        decoded = base64.b64decode(token + "=" * (-len(token) % 4), validate=True).decode("utf-8")
+    except (binascii.Error, ValueError):
+        return False
+    return decoded.count(" ") >= 2 and all(c.isprintable() or c.isspace() for c in decoded)
+
+
 def _overlaps(start: int, end: int, taken: list[tuple[int, int]]) -> bool:
     return any(start < e and s < end for s, e in taken)
 
@@ -88,14 +116,29 @@ def _detect(text: str) -> Iterator[Detection]:
         for m in regex.finditer(text):
             taken.append((m.start(), m.end()))
             yield _hit(entity, m.start(), m.end(), _CONFIDENCE)
-    for m in _ASSIGNMENT_RE.finditer(text):
-        value = m.group("v")
-        if set(value) <= set("*x.-_") or _overlaps(m.start("v"), m.end("v"), taken):
-            continue  # masked placeholder, or already reported as a known format
-        taken.append((m.start("v"), m.end("v")))
-        yield _hit("SECRET_ASSIGNMENT", m.start("v"), m.end("v"), 0.85)
+    for regex, conf in (
+        (_ASSIGNMENT_RE, 0.85),
+        (_URL_PASSWORD_RE, 0.85),
+        (_PROSE_PASSWORD_RE, 0.75),
+    ):
+        for m in regex.finditer(text):
+            value = m.group("v").rstrip(".;:!?)")
+            start, end = m.start("v"), m.start("v") + len(value)
+            if (
+                len(value) < 6
+                or set(value) <= set("*x.-_")  # masked placeholder
+                or _CONFIG_LOOKUP_RE.match(value)
+                or _overlaps(start, end, taken)  # already reported as a known format
+            ):
+                continue
+            taken.append((start, end))
+            yield _hit("SECRET_ASSIGNMENT", start, end, conf)
     for m in _TOKEN_RE.finditer(text):
-        if not _overlaps(m.start(), m.end(), taken) and _looks_random(m.group()):
+        if (
+            not _overlaps(m.start(), m.end(), taken)
+            and _looks_random(m.group())
+            and not _is_base64_prose(m.group())
+        ):
             yield _hit("HIGH_ENTROPY_STRING", m.start(), m.end(), 0.6)
 
 
