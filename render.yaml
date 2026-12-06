@@ -1,0 +1,38 @@
+# Render Blueprint for the public demo: one free Docker web service.
+# Setup steps: DEPLOY.md. Field reference: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: sentinel-ai-demo
+    runtime: docker
+    plan: free
+    region: frankfurt # pick the one nearest your visitors; it can't be changed later
+    branch: main
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass # deploy a new commit only after CI passes
+    envVars:
+      # ---- Public-demo defaults (not secret) -----------------------------------------
+      - key: SENTINEL_ENV
+        value: production
+      - key: SENTINEL_DEMO_MODE
+        value: "true"
+      - key: SENTINEL_PROVIDER
+        value: mock # the demo never calls a real LLM and needs no provider key
+      - key: SENTINEL_AUDIT_STORE_TEXT
+        value: "false"
+      - key: SENTINEL_SEED_DEMO
+        value: "true" # the free filesystem is ephemeral: re-seed on every start
+      - key: SENTINEL_CORS_ORIGINS
+        value: "[]" # UI and API share one origin
+      # Render's load balancer terminates TLS and connects from a private address.
+      # Check this after the first deploy (DEPLOY.md, step 6).
+      - key: SENTINEL_TRUSTED_PROXIES
+        value: '["10.0.0.0/8"]'
+      - key: PORT
+        value: "10000"
+      # ---- Secrets: never in this file ------------------------------------------------
+      - key: SENTINEL_AUDIT_SALT
+        generateValue: true # Render generates a random 256-bit value once
+      - key: SENTINEL_ADMIN_PASSWORD_HASH
+        sync: false # Render asks for it in the dashboard; see DEPLOY.md, step 2
