@@ -7,10 +7,15 @@ import pytest
 from pydantic import SecretStr
 from sqlalchemy import select
 
+from sentinel.auth.passwords import hash_password
 from sentinel.config import Settings
 from sentinel.main import create_app
 from sentinel.store.models import AuditEvent
 from tests.gateway_helpers import EMAIL, make_gateway
+
+# Production also requires an admin password hash; supply one so these tests
+# exercise only the audit settings.
+ADMIN_HASH = hash_password("a long test-only password", log_n=10)
 
 
 @pytest.fixture(autouse=True)
@@ -42,7 +47,9 @@ def test_audit_text_default_depends_on_env(
 def test_production_audit_rows_hold_no_prompt_text(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    gw = make_gateway(tmp_path, monkeypatch, env="production")
+    gw = make_gateway(
+        tmp_path, monkeypatch, env="production", admin_password_hash=SecretStr(ADMIN_HASH)
+    )
 
     gw.chat(f"Email {EMAIL} the weekly report.")
 
@@ -60,6 +67,7 @@ def test_production_refuses_to_start_without_an_audit_salt(
     monkeypatch.delenv("DATABASE_URL", raising=False)
     monkeypatch.setenv("SENTINEL_DATABASE_URL", f"sqlite:///{(tmp_path / 'p.db').as_posix()}")
     monkeypatch.setenv("SENTINEL_ENV", "production")
+    monkeypatch.setenv("SENTINEL_ADMIN_PASSWORD_HASH", ADMIN_HASH)
 
     with pytest.raises(ValueError, match="SENTINEL_AUDIT_SALT"):
         create_app(Settings(_env_file=None))

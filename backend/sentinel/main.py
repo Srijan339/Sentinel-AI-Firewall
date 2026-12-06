@@ -2,10 +2,12 @@ from collections.abc import Sequence
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from sentinel import __version__
 from sentinel.api import admin, auth, demo, health, v1
 from sentinel.api.errors import EdgeMiddleware, install_error_handlers
+from sentinel.api.security import SecurityHeadersMiddleware
 from sentinel.config import Settings, get_settings
 from sentinel.detectors.base import Detector
 from sentinel.providers.base import LLMProvider
@@ -21,7 +23,14 @@ def create_app(
     """Build the app. `provider` and `detectors` are injectable for tests."""
     settings = settings or get_settings()
 
-    app = FastAPI(title="Sentinel-AI", version=__version__)
+    production = settings.env == "production"
+    static_dir = settings.static_dir
+    if static_dir is not None and not (static_dir / "index.html").is_file():
+        raise ValueError(f"SENTINEL_STATIC_DIR has no index.html: {static_dir}")
+
+    # No interactive API docs on a public deployment.
+    docs = {} if not production else {"docs_url": None, "redoc_url": None, "openapi_url": None}
+    app = FastAPI(title="Sentinel-AI", version=__version__, **docs)  # type: ignore[arg-type]
     app.state.settings = settings
     app.state.sentinel = build_services(settings, provider=provider, detectors=detectors)
 
@@ -33,6 +42,7 @@ def create_app(
         allow_headers=["Authorization", "Content-Type"],
         expose_headers=["X-Request-ID", "Retry-After"],
     )
+    app.add_middleware(SecurityHeadersMiddleware, hsts=production)
     # Added last, so it runs first: request id and the body size limit apply to all.
     app.add_middleware(EdgeMiddleware, max_body_bytes=settings.max_request_bytes)
     app.include_router(health.router)
@@ -40,6 +50,9 @@ def create_app(
     app.include_router(auth.router)
     app.include_router(admin.router)
     app.include_router(demo.router)
+    if static_dir is not None:
+        # Mounted after the routers, so every API route takes precedence.
+        app.mount("/", StaticFiles(directory=static_dir, html=True), name="frontend")
     return app
 
 

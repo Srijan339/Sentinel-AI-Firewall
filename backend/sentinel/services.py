@@ -135,6 +135,12 @@ def build_services(
 
 def _check_password_hash(settings: Settings) -> None:
     configured = settings.admin_password_hash
+    if configured is None and settings.env == "production":
+        # A public deployment always gets a real admin login, never a missing one.
+        raise ValueError(
+            "SENTINEL_ADMIN_PASSWORD_HASH is required when SENTINEL_ENV=production; "
+            "create one with scripts/hash_password.py"
+        )
     if configured is not None and not is_valid_hash(configured.get_secret_value()):
         # Fail at startup rather than silently disabling login.
         raise ValueError(

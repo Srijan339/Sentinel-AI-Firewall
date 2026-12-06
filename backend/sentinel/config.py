@@ -84,6 +84,10 @@ class Settings(BaseSettings):
     audit_store_text: bool | None = None
     audit_text_max_chars: int = Field(default=2000, ge=0)
 
+    # Built frontend (frontend/dist) served at "/" from the same origin as the API.
+    # Unset: API only (development uses the Vite dev server instead).
+    static_dir: Path | None = None
+
     # Origins allowed to call the API from a browser.
     cors_origins: list[str] = ["http://localhost:5173"]
 
