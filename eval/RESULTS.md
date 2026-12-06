@@ -28,9 +28,9 @@ Verify the hash yourself: `sha256sum eval/data/holdout.jsonl.gz` (or
 From the repository root:
 
 ```sh
-uv run --project backend python eval/run.py              # holdout -> eval/results/holdout.md
-uv run --project backend python eval/run.py --split dev  # dev     -> eval/results/dev.md
-uv run --project backend python eval/arena.py            # Arena   -> eval/results/arena.md (needs Node 22.6+)
+uv run --project apps/gateway python eval/run.py              # holdout -> eval/results/holdout.md
+uv run --project apps/gateway python eval/run.py --split dev  # dev     -> eval/results/dev.md
+uv run --project apps/gateway python eval/arena.py            # Arena   -> eval/results/arena.md (needs Node 22.6+)
 ```
 
 The full tables (every entity type, every breakdown, all three confusion matrices) are

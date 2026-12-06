@@ -2,7 +2,7 @@
 
 Not a project dependency. Run it in a throwaway environment, for example:
 
-    uv run --project backend --with spacy --with <model wheel> python eval/run.py --ner
+    uv run --project apps/gateway --with spacy --with <model wheel> python eval/run.py --ner
 
 The model is chosen with SENTINEL_EVAL_SPACY_MODEL (default en_core_web_sm). spaCy gives
 no per-entity score, so every PERSON / PER span gets a fixed confidence of 0.7: above
@@ -14,7 +14,7 @@ from __future__ import annotations
 import os
 from typing import Any
 
-from sentinel.detectors.base import Category, Detection
+from sentinel_core.detectors.base import Category, Detection
 
 NAME = "ner_spacy"
 CONFIDENCE = 0.7

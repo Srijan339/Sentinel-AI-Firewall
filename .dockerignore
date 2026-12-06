@@ -1,11 +1,15 @@
 # Only what the Dockerfile copies; never secrets, local data or build output.
 *
-!backend/pyproject.toml
-!backend/uv.lock
-!backend/sentinel/
-!backend/policies/
-!backend/scripts/
-!frontend/
+!pyproject.toml
+!uv.lock
+!apps/gateway/pyproject.toml
+!packages/core-py/pyproject.toml
+!packages/core-py/README.md
+!packages/core-py/src/
+!apps/gateway/sentinel/
+!apps/gateway/policies/
+!apps/gateway/scripts/
+!apps/console/
 !docker/entrypoint.sh
 
 **/__pycache__
@@ -14,6 +18,6 @@
 **/.env.*
 **/*.db
 **/*.db-*
-frontend/node_modules
-frontend/dist
-frontend/*.tsbuildinfo
+apps/console/node_modules
+apps/console/dist
+apps/console/*.tsbuildinfo

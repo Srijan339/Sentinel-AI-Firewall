@@ -1,0 +1,61 @@
+[project]
+name = "sentinel-ai-gateway"
+version = "2.0.0"
+description = "Sentinel-AI: an OpenAI-compatible LLM firewall / AI gateway"
+readme = "../../README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi>=0.165.0",
+    "google-genai>=3.6.1",
+    "httpx2>=2.16.2",
+    "pydantic-settings>=2.16.3",
+    "pyyaml>=6.0.4",
+    "sentinel-firewall-core",
+    "sqlalchemy>=2.1.9",
+    "uvicorn[standard]>=0.55.0",
+]
+
+[dependency-groups]
+dev = [
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+    "types-pyyaml>=6.0.12.20261122",
+]
+
+[tool.uv]
+# Not packaged: the app runs from apps/gateway/ (`uvicorn sentinel.main:app`).
+# The supply-chain cooldown (exclude-newer) is set once for the workspace, in the
+# root pyproject.toml.
+package = false
+
+[tool.uv.sources]
+# The detection engine lives in this repository's workspace (packages/core-py).
+sentinel-firewall-core = { workspace = true }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "../../eval"]
+addopts = "-ra --strict-markers"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]  # assert is how pytest works
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["sentinel", "tests", "../../eval"]
+mypy_path = "../../eval"
+
+[[tool.mypy.overrides]]
+# Optional, only in the throwaway NER measurement environment (eval/ner_spacy.py).
+module = ["spacy", "spacy.*"]
+ignore_missing_imports = true

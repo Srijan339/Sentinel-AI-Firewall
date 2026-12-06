@@ -2,8 +2,8 @@
 
 From the repository root:
 
-    uv run --project backend python eval/run.py              # holdout (headline numbers)
-    uv run --project backend python eval/run.py --split dev  # tuning set
+    uv run --project apps/gateway python eval/run.py              # holdout (headline numbers)
+    uv run --project apps/gateway python eval/run.py --split dev  # tuning set
 
 Writes eval/results/<split>.md (tables, committed) and eval/results/<split>.json
 (full metrics plus per-example errors, not committed: the errors quote the synthetic
@@ -30,7 +30,7 @@ from time import perf_counter
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "backend"))
+sys.path.insert(0, str(ROOT / "apps" / "gateway"))
 
 from evaluation import (  # noqa: E402
     ENTITY_CATEGORY,
@@ -46,8 +46,8 @@ from pydantic import SecretStr  # noqa: E402
 
 from sentinel import __version__  # noqa: E402
 from sentinel.config import Settings  # noqa: E402
-from sentinel.detectors.base import Detector  # noqa: E402
-from sentinel.engine.policy import Policy, PolicyAction  # noqa: E402
+from sentinel_core.detectors.base import Detector  # noqa: E402
+from sentinel_core.engine.policy import Policy, PolicyAction  # noqa: E402
 from sentinel.gateway.chat import _scan_inbound  # noqa: E402 - the gateway's own scan path
 from sentinel.services import Services, build_services  # noqa: E402
 

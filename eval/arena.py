@@ -1,9 +1,9 @@
-"""Score the Arena battery (frontend/src/constants.ts ARENA_CASES) offline.
+"""Score the Arena battery (apps/console/src/constants.ts ARENA_CASES) offline.
 
 The Arena is a hand-written demo battery, not an evaluation set: its score is reported
 on its own and never mixed with the holdout numbers. From the repository root:
 
-    uv run --project backend python eval/arena.py
+    uv run --project apps/gateway python eval/arena.py
 
 Needs Node 22.6+ (reads the TypeScript file with type stripping). Each case goes
 through the gateway's inbound scan under the default policy, like a chat request from
@@ -20,7 +20,7 @@ from run import ROOT, services
 
 from sentinel.gateway.chat import _scan_inbound  # the gateway's own scan path
 
-CONSTANTS = ROOT / "frontend" / "src" / "constants.ts"
+CONSTANTS = ROOT / "apps" / "console" / "src" / "constants.ts"
 OUT = ROOT / "eval" / "results" / "arena.md"
 _LOADER = "import(process.argv[1]).then(m => process.stdout.write(JSON.stringify(m.ARENA_CASES)))"
 

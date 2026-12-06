@@ -5,7 +5,7 @@
   build-dev A ..        dev = the given synthetic files + the public dev slice
 
 Run from the repository root with the backend environment, e.g.
-  uv run --project backend python eval/datasets.py fetch
+  uv run --project apps/gateway python eval/datasets.py fetch
 
 Files are written as gzip with a zero timestamp, so the same content always gives the
 same bytes and the same SHA-256. They are compressed partly because the synthetic

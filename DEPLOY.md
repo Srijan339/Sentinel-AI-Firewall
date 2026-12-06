@@ -30,7 +30,7 @@ These come from Render's documentation; check it again before you rely on them.
 The dashboard login uses an admin password. Render only ever stores its scrypt hash,
 never the password itself.
 
-From `backend/`:
+From `apps/gateway/`:
 
 ```sh
 uv sync

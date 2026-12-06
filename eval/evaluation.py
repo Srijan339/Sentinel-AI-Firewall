@@ -29,10 +29,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from sentinel.detectors.base import Category, Detection
-from sentinel.engine.policy import Policy, PolicyAction, decide
-from sentinel.engine.results import ScanResult
-from sentinel.engine.scoring import score as risk_score
+from sentinel_core.detectors.base import Category, Detection
+from sentinel_core.engine.policy import Policy, PolicyAction, decide
+from sentinel_core.engine.results import ScanResult
+from sentinel_core.engine.scoring import score as risk_score
 
 DATA_CATEGORIES = (Category.PII, Category.PHI, Category.FINANCIAL, Category.SECRET)
 

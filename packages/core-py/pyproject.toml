@@ -1,0 +1,52 @@
+[project]
+# Working name: it changes once the product name is decided, before any release.
+name = "sentinel-firewall-core"
+version = "2.0.0"
+description = "Sentinel-AI detection engine: normalisation, detectors, scoring, policy, redaction"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "pydantic>=2.14.4",
+    "pyyaml>=6.0.4",
+]
+classifiers = [
+    # PyPI rejects any upload with this classifier: nothing is published until the
+    # name is decided and a release is approved.
+    "Private :: Do Not Upload",
+]
+
+[build-system]
+requires = ["uv_build==0.13.10"]  # exact, so the Docker build fetches the same backend every time
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "sentinel_core"
+
+[dependency-groups]
+dev = [
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+    "types-pyyaml>=6.0.12.20261122",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]  # assert is how pytest works
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["src", "tests"]
