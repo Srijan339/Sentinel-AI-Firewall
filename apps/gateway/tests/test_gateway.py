@@ -8,7 +8,7 @@ from typing import Any
 import httpx2
 import pytest
 from pydantic import SecretStr
-from sentinel_core.detectors.base import Detection
+from tokenveil.detectors.base import Detection
 
 from sentinel.auth.keys import KeyStore
 from sentinel.config import Settings

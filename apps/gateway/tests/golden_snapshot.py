@@ -25,10 +25,10 @@ from pathlib import Path
 from typing import Any
 
 from pydantic import SecretStr
-from sentinel_core.detectors.base import Detection
-from sentinel_core.engine.leakage import system_prompt_leaks
-from sentinel_core.engine.pipeline import Analysis, analyze
-from sentinel_core.engine.redactor import Vault, restore
+from tokenveil.detectors.base import Detection
+from tokenveil.engine.leakage import system_prompt_leaks
+from tokenveil.engine.pipeline import Analysis, analyze
+from tokenveil.engine.redactor import Vault, restore
 
 from sentinel.config import Settings
 from sentinel.gateway.chat import _scan_inbound  # the gateway's own inbound path

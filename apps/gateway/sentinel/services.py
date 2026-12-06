@@ -10,10 +10,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from pydantic import SecretStr
-from sentinel_core.detectors.base import Detector
-from sentinel_core.detectors.injection import NAME as INJECTION_DETECTOR
-from sentinel_core.detectors.registry import default_detectors
-from sentinel_core.engine.policy import Policy, PolicyError, load_policy
+from tokenveil.detectors.base import Detector
+from tokenveil.detectors.injection import NAME as INJECTION_DETECTOR
+from tokenveil.detectors.registry import default_detectors
+from tokenveil.engine.policy import Policy, PolicyError, load_policy
 
 from sentinel.auth.clientip import Network
 from sentinel.auth.keys import KeyStore

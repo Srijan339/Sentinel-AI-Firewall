@@ -1,8 +1,8 @@
 from pathlib import Path
 
 import pytest
-from sentinel_core.detectors.base import Category, Detection
-from sentinel_core.engine.policy import (
+from tokenveil.detectors.base import Category, Detection
+from tokenveil.engine.policy import (
     Policy,
     PolicyAction,
     PolicyError,
@@ -10,8 +10,8 @@ from sentinel_core.engine.policy import (
     load_policy,
     parse_policy,
 )
-from sentinel_core.engine.results import DetectorError, ScanResult
-from sentinel_core.engine.scoring import score
+from tokenveil.engine.results import DetectorError, ScanResult
+from tokenveil.engine.scoring import score
 
 POLICY_DIR = Path(__file__).resolve().parents[1] / "policies"
 

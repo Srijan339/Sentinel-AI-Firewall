@@ -1,7 +1,7 @@
 import pytest
 
-from sentinel_core.detectors.base import Category, Detection
-from sentinel_core.engine.redactor import Vault, redact, restore
+from tokenveil.detectors.base import Category, Detection
+from tokenveil.engine.redactor import Vault, redact, restore
 
 
 def at(text: str, value: str, entity: str, cat: Category = Category.PII) -> Detection:

@@ -3,8 +3,8 @@ must be registered, under the category the detector gives it."""
 
 import json
 
-from sentinel_core.detectors.registry import ENTITY_CATEGORIES
-from sentinel_core.engine.normalize import normalize
+from tokenveil.detectors.registry import ENTITY_CATEGORIES
+from tokenveil.engine.normalize import normalize
 
 from sentinel.config import Settings
 from sentinel.services import detectors_for

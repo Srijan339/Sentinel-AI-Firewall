@@ -1,6 +1,6 @@
 import pytest
 
-from sentinel_core.detectors.checksum import iban_valid, luhn_valid, verhoeff_valid
+from tokenveil.detectors.checksum import iban_valid, luhn_valid, verhoeff_valid
 
 
 @pytest.mark.parametrize(

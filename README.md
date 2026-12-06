@@ -345,7 +345,7 @@ Repository layout (a uv workspace with one lockfile, `uv.lock`, at the root):
 
 | Path | What it is |
 |---|---|
-| `packages/core-py/` | The detection engine (`sentinel_core`): normalisation, detectors, scoring, policy, redaction. Depends only on pydantic and PyYAML. |
+| `packages/core-py/` | The detection engine (`tokenveil`): normalisation, detectors, scoring, policy, redaction. Depends only on pydantic and PyYAML. |
 | `apps/gateway/` | The FastAPI gateway: `/v1` proxy, admin API, audit store, auth, providers, built-in policies. |
 | `apps/console/` | The React dashboard. |
 | `spec/` | Shared behaviour vectors: a golden snapshot of the engine's output that tests require to stay byte-identical. |

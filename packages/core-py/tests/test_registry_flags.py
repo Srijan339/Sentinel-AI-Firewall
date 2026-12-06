@@ -2,7 +2,7 @@
 
 import pytest
 
-from sentinel_core.detectors.registry import default_detectors
+from tokenveil.detectors.registry import default_detectors
 
 
 def test_default_detectors_run_cheapest_first() -> None:

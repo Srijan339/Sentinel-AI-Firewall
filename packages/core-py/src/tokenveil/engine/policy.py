@@ -18,10 +18,10 @@ from typing import Any
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
-from sentinel_core.detectors.base import Category, Detection
-from sentinel_core.detectors.registry import ENTITY_CATEGORIES, KNOWN_ENTITY_TYPES
-from sentinel_core.engine.results import ScanResult
-from sentinel_core.engine.scoring import RiskAssessment, RiskLevel
+from tokenveil.detectors.base import Category, Detection
+from tokenveil.detectors.registry import ENTITY_CATEGORIES, KNOWN_ENTITY_TYPES
+from tokenveil.engine.results import ScanResult
+from tokenveil.engine.scoring import RiskAssessment, RiskLevel
 
 
 class PolicyAction(StrEnum):

@@ -1,5 +1,5 @@
 # uv workspace root. It is not a package itself; each member has its own pyproject.
-#   packages/core-py  the detection engine (sentinel_core), a regular package
+#   packages/core-py  the detection engine (tokenveil), a regular package
 #   apps/gateway      the FastAPI gateway (not packaged: runs from its directory)
 # One lockfile (uv.lock, here) pins every member's dependencies together.
 

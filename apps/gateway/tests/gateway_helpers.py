@@ -8,7 +8,7 @@ import httpx2
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
-from sentinel_core.detectors.base import Detector
+from tokenveil.detectors.base import Detector
 
 from sentinel.auth.keys import KeyStore
 from sentinel.config import Settings

@@ -3,7 +3,7 @@ from collections.abc import Sequence
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from sentinel_core.detectors.base import Detector
+from tokenveil.detectors.base import Detector
 
 from sentinel import __version__
 from sentinel.api import admin, auth, demo, health, v1

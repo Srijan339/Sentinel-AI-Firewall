@@ -14,7 +14,7 @@ import re
 from collections import Counter
 from collections.abc import Iterator
 
-from sentinel_core.detectors.base import Category, Detection
+from tokenveil.detectors.base import Category, Detection
 
 NAME = "secrets"
 

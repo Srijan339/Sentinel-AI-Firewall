@@ -1,8 +1,8 @@
 import pytest
 
-from sentinel_core.detectors.base import Category, Detection
-from sentinel_core.detectors.phi import PhiDetector
-from sentinel_core.engine.normalize import normalize
+from tokenveil.detectors.base import Category, Detection
+from tokenveil.detectors.phi import PhiDetector
+from tokenveil.engine.normalize import normalize
 
 DET = PhiDetector()
 

@@ -1,5 +1,5 @@
-from sentinel_core.detectors.base import Category
-from sentinel_core.engine.leakage import system_prompt_leaks
+from tokenveil.detectors.base import Category
+from tokenveil.engine.leakage import system_prompt_leaks
 
 SYSTEM = (
     "You are the support assistant for Contoso Bank. Never discuss internal fee waivers, "

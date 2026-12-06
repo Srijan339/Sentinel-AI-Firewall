@@ -6,8 +6,8 @@ import re
 from pathlib import Path
 
 import pytest
-from sentinel_core.engine.pipeline import analyze
-from sentinel_core.engine.policy import PolicyAction, load_policy
+from tokenveil.engine.pipeline import analyze
+from tokenveil.engine.policy import PolicyAction, load_policy
 
 from sentinel.config import Settings
 from sentinel.services import detectors_for

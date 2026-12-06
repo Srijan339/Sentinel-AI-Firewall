@@ -1,10 +1,10 @@
 """Which detectors run, in which order, and which entity types exist."""
 
-from sentinel_core.detectors.base import Category, Detector
-from sentinel_core.detectors.injection import InjectionDetector
-from sentinel_core.detectors.phi import PhiDetector
-from sentinel_core.detectors.regex_pii import PiiDetector
-from sentinel_core.detectors.secrets import SecretsDetector
+from tokenveil.detectors.base import Category, Detector
+from tokenveil.detectors.injection import InjectionDetector
+from tokenveil.detectors.phi import PhiDetector
+from tokenveil.detectors.regex_pii import PiiDetector
+from tokenveil.detectors.secrets import SecretsDetector
 
 # Every entity type a detector can emit, with its category. Policies may only name
 # these, so a typo in a policy file is an error instead of a silently dead rule.

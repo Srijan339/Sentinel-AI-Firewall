@@ -11,12 +11,12 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field, replace
 from time import perf_counter
 
-from sentinel_core.detectors.base import Category, Detection, Detector
-from sentinel_core.engine.normalize import normalize
-from sentinel_core.engine.policy import Decision, Policy, PolicyAction, decide
-from sentinel_core.engine.redactor import Vault, redact
-from sentinel_core.engine.results import DetectorError, ScanResult, StageTiming
-from sentinel_core.engine.scoring import RiskAssessment, score
+from tokenveil.detectors.base import Category, Detection, Detector
+from tokenveil.engine.normalize import normalize
+from tokenveil.engine.policy import Decision, Policy, PolicyAction, decide
+from tokenveil.engine.redactor import Vault, redact
+from tokenveil.engine.results import DetectorError, ScanResult, StageTiming
+from tokenveil.engine.scoring import RiskAssessment, score
 
 __all__ = ["Analysis", "DetectorError", "ScanResult", "StageTiming", "analyze", "scan"]
 

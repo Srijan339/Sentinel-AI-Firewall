@@ -11,9 +11,9 @@ from pathlib import Path
 from time import perf_counter
 
 import pytest
-from sentinel_core.detectors.base import Category, Detection
-from sentinel_core.engine.pipeline import analyze, resolve_overlaps
-from sentinel_core.engine.policy import load_policy
+from tokenveil.detectors.base import Category, Detection
+from tokenveil.engine.pipeline import analyze, resolve_overlaps
+from tokenveil.engine.policy import load_policy
 
 from sentinel.config import Settings
 from sentinel.services import detectors_for
