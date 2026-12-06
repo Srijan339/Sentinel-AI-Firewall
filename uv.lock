@@ -6,6 +6,11 @@ requires-python = "==3.12.*"
 exclude-newer = "0001-01-01T00:00:00Z" # This has no effect and is included for backwards compatibility when using relative exclude-newer values.
 exclude-newer-span = "P7D"
 
+[manifest]
+members = [
+    "sentinel-ai-gateway",
+]
+
 [[package]]
 name = "annotated-doc"
 version = "0.0.7"
@@ -654,9 +659,9 @@ wheels = [
 ]
 
 [[package]]
-name = "sentinel-ai-backend"
+name = "sentinel-ai-gateway"
 version = "2.0.0"
-source = { virtual = "." }
+source = { virtual = "apps/gateway" }
 dependencies = [
     { name = "fastapi" },
     { name = "google-genai" },

@@ -1,5 +1,5 @@
 [project]
-name = "sentinel-ai-backend"
+name = "sentinel-ai-gateway"
 version = "2.0.0"
 description = "Sentinel-AI: an OpenAI-compatible LLM firewall / AI gateway"
 readme = "../../README.md"
@@ -24,9 +24,9 @@ dev = [
 
 [tool.uv]
 # Not packaged: the app runs from apps/gateway/ (`uvicorn sentinel.main:app`).
+# The supply-chain cooldown (exclude-newer) is set once for the workspace, in the
+# root pyproject.toml.
 package = false
-# Supply-chain cooldown: never resolve a package version published in the last 7 days.
-exclude-newer = "7 days"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

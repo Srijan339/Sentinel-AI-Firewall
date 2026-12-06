@@ -1,0 +1,10 @@
+# uv workspace root. It is not a package itself; each member has its own pyproject.
+#   apps/gateway      the FastAPI gateway (not packaged: runs from its directory)
+# One lockfile (uv.lock, here) pins every member's dependencies together.
+
+[tool.uv.workspace]
+members = ["apps/gateway"]
+
+[tool.uv]
+# Supply-chain cooldown: never resolve a package version published in the last 7 days.
+exclude-newer = "7 days"

@@ -15,9 +15,13 @@ COPY --from=ghcr.io/astral-sh/uv:0.13.10@sha256:a3ea1357342c1a4bf9a0c53a3deb1b55
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
     UV_PYTHON_DOWNLOADS=never
-WORKDIR /app/backend
-COPY apps/gateway/pyproject.toml apps/gateway/uv.lock ./
-RUN uv sync --frozen --no-dev --no-install-project
+# The repository is a uv workspace: the lockfile and workspace definition live at the
+# root. The venv is created at /app/backend/.venv, the path the runtime stage uses.
+ENV UV_PROJECT_ENVIRONMENT=/app/backend/.venv
+WORKDIR /app
+COPY pyproject.toml uv.lock ./
+COPY apps/gateway/pyproject.toml apps/gateway/
+RUN uv sync --frozen --no-dev --package sentinel-ai-gateway --no-install-workspace
 
 # ---- 3. Runtime ----------------------------------------------------------------------
 FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016

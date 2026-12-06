@@ -1,7 +1,8 @@
 # Only what the Dockerfile copies; never secrets, local data or build output.
 *
+!pyproject.toml
+!uv.lock
 !apps/gateway/pyproject.toml
-!apps/gateway/uv.lock
 !apps/gateway/sentinel/
 !apps/gateway/policies/
 !apps/gateway/scripts/
