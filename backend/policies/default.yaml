@@ -1,0 +1,21 @@
+# Sentinel-AI default policy: balanced settings for general business use.
+# Redact personal and financial data, block credentials and prompt injection.
+name: default
+description: Redact personal and financial data; block secrets and prompt injection.
+version: 1
+
+# Requests scoring below this level pass through untouched (SAFE < LOW < MEDIUM < HIGH < CRITICAL).
+risk_threshold: LOW
+
+# Fail closed: if any detector crashes, block the request.
+on_detector_error: BLOCK
+
+categories:
+  PII:       {action: REDACT, min_confidence: 0.6}
+  PHI:       {action: REDACT, min_confidence: 0.6}   # bare medical terms (0.5) are ignored
+  FINANCIAL: {action: REDACT, min_confidence: 0.6}
+  SECRET:    {action: BLOCK,  min_confidence: 0.6}
+  INJECTION: {action: BLOCK,  min_confidence: 0.6}
+
+entities:
+  IFSC: {action: ALLOW}   # bank branch codes are public information

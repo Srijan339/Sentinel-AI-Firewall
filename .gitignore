@@ -1,24 +1,53 @@
-# Logs
-logs
-*.log
+# ---- Secrets: never commit ------------------------------------------------
+.env
+.env.*
+!.env.example
+*.local
+*.pem
+*.key
+
+# ---- Local-only working notes ----------------------------------------------
+CLAUDE.md
+PROGRESS.md
+
+# ---- Node / frontend ------------------------------------------------------
+node_modules
+dist
+dist-ssr
+*.tsbuildinfo
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
-lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
-*.local
+# ---- Python / backend -----------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
 
-# Editor directories and files
+# ---- Local data -----------------------------------------------------------
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# ---- Logs / editors / OS --------------------------------------------------
+logs
+*.log
 .vscode/*
 !.vscode/extensions.json
 .idea
 .DS_Store
+Thumbs.db
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
+eval/results/*.json

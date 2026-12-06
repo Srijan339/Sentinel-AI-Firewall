@@ -1,0 +1,28 @@
+# Local demo: `docker compose up`, then open http://localhost:8000
+# (another port: SENTINEL_PORT=8088 docker compose up)
+# No keys needed: the mock LLM answers, and the dashboard is seeded with synthetic traffic.
+services:
+  sentinel:
+    build: .
+    image: sentinel-ai:local
+    ports:
+      - "127.0.0.1:${SENTINEL_PORT:-8000}:8000"
+    environment:
+      SENTINEL_ENV: development # plain http on localhost: no HSTS, no Secure cookie
+      SENTINEL_PROVIDER: mock
+      SENTINEL_DEMO_MODE: "true"
+      SENTINEL_SEED_DEMO: "true"
+      SENTINEL_CORS_ORIGINS: "[]" # the UI is served from the same origin
+    volumes:
+      - sentinel-data:/app/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    restart: unless-stopped
+
+volumes:
+  sentinel-data:

@@ -1,0 +1,22 @@
+# Fintech profile, designed with PCI DSS patterns in mind (card data must never leave).
+# This is NOT a compliance certification: it is a stricter starting point.
+name: fintech-pci
+description: Block card numbers and national IDs outright; redact other financial and personal data.
+version: 1
+
+risk_threshold: LOW
+on_detector_error: BLOCK
+
+categories:
+  PII:       {action: REDACT, min_confidence: 0.6}
+  PHI:       {action: REDACT, min_confidence: 0.6}
+  FINANCIAL: {action: REDACT, min_confidence: 0.6}
+  SECRET:    {action: BLOCK,  min_confidence: 0.5}
+  INJECTION: {action: BLOCK,  min_confidence: 0.5}
+
+entities:
+  CREDIT_CARD: {action: BLOCK}   # primary account numbers never go to a third-party model
+  AADHAAR:     {action: BLOCK}
+  SSN:         {action: BLOCK}
+  PAN:         {action: REDACT, min_confidence: 0.5}
+  IFSC:        {action: ALLOW}

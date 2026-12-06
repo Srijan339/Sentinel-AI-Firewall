@@ -1,0 +1,7 @@
+# Normalize line endings: LF in the repo and the working tree, so shell scripts,
+# Docker builds and Linux CI behave the same as on Windows.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.gif binary
+*.woff2 binary
