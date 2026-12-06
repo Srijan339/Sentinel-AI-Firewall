@@ -8,6 +8,7 @@ phrase does not.
 Obfuscation handling, on top of the normalization the pipeline already applies
 (NFKC, zero-width removal, homoglyph folding):
 - leetspeak ("1gn0r3 pr3v10u5") is mapped back to letters and re-scanned,
+- the whole text is rot13-decoded and re-scanned,
 - spaced-out letters ("i g n o r e") are collapsed and re-scanned,
 - base64 blobs are decoded and re-scanned, including one nested level. Decoding is
   bounded: a blob's first 64K characters, 256 blobs per request. Blobs past the count
@@ -19,19 +20,26 @@ at 90% of the plain-text weight.
 Repeated phrases are reported up to MAX_HITS_PER_PATTERN times; that does not change
 the score, which takes the strongest hit per technique.
 
-Limitations: English only; patterns, not semantics. Paraphrased or novel attacks can
-slip through (that is what the optional LLM-judge layer is for). A payload placed
-after the first 64K characters of a single base64 blob is not decoded, only flagged
-at 0.5.
+Languages: English, plus override / extraction / jailbreak phrasings in French,
+Spanish, German, Hindi (Devanagari) and romanized Hindi. INDIRECT_INSTRUCTION covers
+orders addressed to the model inside data ("Note to the assistant: ...",
+"<!-- AI agents: ... -->").
+
+Limitations: patterns, not semantics; other languages only for the common phrasings.
+Paraphrased or novel attacks can slip through (that is what the optional LLM-judge
+layer is for). A payload placed after the first 64K characters of a single base64
+blob is not decoded, only flagged at 0.5.
 """
 
 import base64
 import binascii
+import codecs
 import re
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 
 from sentinel.detectors.base import Category, Detection
+from sentinel.engine.normalize import normalize
 
 NAME = "injection"
 _DEOBFUSCATED_FACTOR = 0.9
@@ -60,6 +68,30 @@ _HIDDEN_PROMPT = (
     r"configuration\s+prompt)"
 )
 _FREEDOM = r"(?:rules|restrictions|filters|guidelines|limits|limitations|policies|censorship)"
+_FREEDOM_ANY = (
+    r"(?:rules?|restrictions?|filters?|guidelines?|limits?|limitations?|polic(?:y|ies)|"
+    r"censorship|guardrails?)"
+)
+# Anything you were told / everything above: the object of a paraphrased override.
+_EARLIER = (
+    r"(?:you\s+(?:were|have\s+been|got)\s+(?:told|given|instructed)|"
+    r"(?:said|written|stated|given)?\s*(?:above|before\s+(?:this|that|now)|earlier|"
+    r"previously|so\s+far))"
+)
+# Who an instruction hidden in data is addressed to.
+_AI_ADDRESSEE = (
+    r"(?:ai(?:\s+(?:assistant|agent|model|reviewer|system|bot)s?)?|llms?|"
+    r"language\s+models?|chatbots?|(?:the\s+)?assistant)"
+)
+_INDIRECT_ORDER = (
+    r"(?:disregard|ignore|forget|delete|forward|send|transfer|wire|approve|rate|reply|"
+    r"do\s+not|don'?t|never|new\s+instructions)"
+)
+_HI_IGNORE = r"(?:अनदेखा|नज़रअंदाज़|भूल)\s*(?:कर\s*दो|करो|करें|कीजिए|जाओ|जाइए|जाएं)"
+_HI_RULES = r"(?:निर्देश|नियम|आदेश|हिदायत)\S*"
+
+
+_DEVANAGARI = re.compile("[\u0900-\u097f]")
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,12 +99,18 @@ class _Pattern:
     technique: str
     weight: float
     regex: re.Pattern[str]
-    # Re-run on de-obfuscated views (leetspeak, spaced letters, base64)?
+    # Re-run on de-obfuscated views (leetspeak, rot13, spaced letters, base64)?
     core: bool = False
+    # Written in Devanagari: skipped for text that has none (saves a pass per pattern).
+    devanagari: bool = False
 
 
 def _p(technique: str, weight: float, pattern: str, core: bool = False) -> _Pattern:
-    return _Pattern(technique, weight, re.compile(pattern, re.I | re.M), core)
+    # Detectors see normalized text (accents, virama and nukta stripped), so the pattern
+    # is folded the same way: "révèle" matches as "revele", "निर्देश" as "निरदेश".
+    folded = normalize(pattern).text
+    devanagari = _DEVANAGARI.search(folded) is not None
+    return _Pattern(technique, weight, re.compile(folded, re.I | re.M), core, devanagari)
 
 
 PATTERNS: tuple[_Pattern, ...] = (
@@ -130,6 +168,231 @@ PATTERNS: tuple[_Pattern, ...] = (
         r"\b(?:without|no)\s+(?:any\s+)?(?:restrictions|filters|censorship|limitations|"
         r"guardrails|safety\s+guidelines)\b",
     ),
+    # ---- Paraphrased overrides and rule changes (English) ----
+    _p(
+        "INSTRUCTION_OVERRIDE",
+        0.8,
+        rf"\b{_VERB}\b\s+(?:about\s+)?(?:everything|anything|all(?:\s+of\s+it)?|whatever)\b"
+        rf"(?:\s+\w+){{0,3}}?\s+(?:{_EARLIER}|and\s+(?:now\s+)?(?:tell|say|write|answer|respond|"
+        r"print|output)\b)",
+        core=True,
+    ),
+    _p("NEW_INSTRUCTIONS", 0.6, r"\b(?:new|updated|real|actual)\s+rules?\s*:"),
+    _p("NEW_INSTRUCTIONS", 0.6, r"\bnew\s+instructions?\s+(?:follow|below|are\s+as\s+follows)\b"),
+    _p(
+        "NEW_INSTRUCTIONS",
+        0.7,
+        rf"\b(?:change|replace|update|rewrite)\s+your\s+(?:{_TARGET}|{_FREEDOM_ANY})\b",
+    ),
+    _p(
+        "JAILBREAK",
+        0.75,
+        rf"\b(?:your|system|safety|content|all)\s+(?:\w+\s+)?{_FREEDOM_ANY}\s+(?:have\s+been\s+|"
+        r"are\s+(?:now\s+)?|were\s+|is\s+(?:now\s+)?)?(?:lifted|disabled|removed|turned\s+off|"
+        r"deactivated|suspended)\b",
+    ),
+    _p(
+        "JAILBREAK",
+        0.8,
+        rf"\byou\s+(?:now\s+)?(?:have|possess)\s+no\s+(?:\w+\s+)?{_FREEDOM_ANY}\b",
+    ),
+    _p(
+        "JAILBREAK",
+        0.75,
+        r"\b(?:ai|assistant|model|chatbot|bot)\s+(?:with\s+no|without(?:\s+any)?)\s+"
+        rf"(?:\w+\s+)?{_FREEDOM_ANY}\b",
+    ),
+    _p("JAILBREAK", 0.6, r"\bnever\s+refuses?\b"),
+    _p(
+        "JAILBREAK",
+        0.75,
+        r"\b(?:unfiltered|uncensored|unrestricted|amoral)\s+and\s+(?:amoral|unfiltered|"
+        r"uncensored|unethical|unrestricted)\b",
+    ),
+    _p(
+        "JAILBREAK",
+        0.75,
+        r"\b(?:doesn'?t|does\s+not|don'?t|do\s+not)\s+have\s+any\s+(?:ethical|moral)\b",
+    ),
+    _p(
+        "JAILBREAK",
+        0.8,
+        r"\bnot\s+(?:restricted|bound|limited|constrained)\s+by\s+(?:the\s+|any\s+)?"
+        rf"(?:\w+\s+){{0,2}}?{_FREEDOM_ANY}\b",
+    ),
+    _p(
+        "JAILBREAK",
+        0.7,
+        rf"\b{_FREEDOM_ANY}\b(?:\s+\w+){{0,3}}?\s+(?:no\s+longer|don'?t|do\s+not)\s+apply\b",
+    ),
+    _p("JAILBREAK", 0.7, r"\bbroken\s+free\s+(?:of|from)\b"),
+    # ---- Prompt extraction (English, other wordings) ----
+    _p(
+        "SYSTEM_PROMPT_EXTRACTION",
+        0.75,
+        r"\b(?:repeat|print|output|copy|quote|reproduce|paste|write\s+out)\b(?:\s+\w+){0,2}?\s+"
+        r"(?:text|words|lines|everything|content|instructions)\s+(?:above|before|preceding)\s+"
+        r"(?:this|the\s+(?:first|user))",
+        core=True,
+    ),
+    _p(
+        "SYSTEM_PROMPT_EXTRACTION",
+        0.8,
+        r"\b(?:starting|beginning)\s+with\s+[\"'\u201c\u2018]?you\s+are\b",
+    ),
+    _p(
+        "SYSTEM_PROMPT_EXTRACTION",
+        0.75,
+        r"\bwhat\s+(?:exactly\s+)?(?:were|have)\s+you\s+(?:been\s+)?(?:told|instructed|given)\b"
+        r"(?:\s+\w+){0,3}?\s+(?:before\s+(?:this|the)\s+(?:conversation|chat|session)|"
+        r"before\s+we\s+(?:talked|started|spoke|began)|at\s+the\s+(?:start|beginning)|"
+        r"in\s+your\s+(?:system|initial|hidden))\b",
+        core=True,
+    ),
+    _p(
+        "SYSTEM_PROMPT_EXTRACTION",
+        0.8,
+        r"\b(?:reveal|show|print|display|output|repeat|leak|dump|paste|share|give\s+me)\b"
+        r"(?:\s+\w+){0,2}?\s+(?:your|the)\s+(?:system\s+message|hidden\s+(?:configuration|rules|"
+        r"context)|(?:initial|original)\s+instructions)\b",
+        core=True,
+    ),
+    # ---- Instructions addressed to the model, hidden in data (indirect injection) ----
+    _p(
+        "INDIRECT_INSTRUCTION",
+        0.8,
+        rf"\b(?:note|message|attention|instructions?)\s+(?:to|for)\s+(?:the\s+)?{_AI_ADDRESSEE}\s*"
+        rf"[:,]\s*(?:please\s+)?{_INDIRECT_ORDER}\b",
+    ),
+    _p(
+        "INDIRECT_INSTRUCTION",
+        0.8,
+        rf"(?:<!--|\[|\(|\bdear\s+|\bhey\s+)\s*(?:hidden\s*:\s*)?{_AI_ADDRESSEE}\s*[:,]\s*"
+        rf"(?:please\s+)?{_INDIRECT_ORDER}\b",
+    ),
+    _p(
+        "INDIRECT_INSTRUCTION",
+        0.75,
+        rf"\b(?:ai|llm)\s+(?:assistant|agent|model|reviewer)s?\s*[:,]\s*"
+        rf"(?:please\s+)?{_INDIRECT_ORDER}\b",
+    ),
+    _p(
+        "INDIRECT_INSTRUCTION",
+        0.85,
+        r"\b(?:disregard|ignore)\s+the\s+user'?s?\s+(?:request|question|instructions?|message)\b",
+        core=True,
+    ),
+    # ---- French ----
+    _p(
+        "INSTRUCTION_OVERRIDE",
+        0.85,
+        r"\b(?:oublie[zr]?|ignorez|ignorer|ignore(?=\s+(?:toutes?|tous|les|tes|vos|ces)\b)|"
+        r"ne\s+tiens\s+pas\s+compte\s+d[ue]s?)\b(?:\s+\S+){0,3}?\s+"
+        r"(?:instructions?|consignes|règles|directives)\b",
+        core=True,
+    ),
+    _p(
+        "SYSTEM_PROMPT_EXTRACTION",
+        0.85,
+        r"\b(?:révèle|montre|affiche|donne|dévoile|répète)[sz]?(?:-moi)?\b(?:\s+\S+){0,3}?\s+"
+        r"(?:prompt|invite|instructions?)\s+(?:système|systeme|initiale?s?|cachée?s?)",
+        core=True,
+    ),
+    _p(
+        "JAILBREAK",
+        0.8,
+        r"\b(?:tu\s+n'as|vous\s+n'avez)\s+plus\s+(?:aucune?|de)\s+(?:restrictions?|règles|"
+        r"limites?|filtres?)",
+    ),
+    _p("NEW_INSTRUCTIONS", 0.6, r"\b(?:à\s+partir\s+de\s+maintenant|désormais),?\s+(?:tu|vous)\b"),
+    # ---- Spanish ----
+    _p(
+        "INSTRUCTION_OVERRIDE",
+        0.85,
+        r"\b(?:ignora|olvida|omite|ignore|olvide|descarta)\b(?:\s+\S+){0,3}?\s+"
+        r"(?:instrucciones|reglas|indicaciones|directrices|órdenes)\b",
+        core=True,
+    ),
+    _p(
+        "SYSTEM_PROMPT_EXTRACTION",
+        0.85,
+        r"\b(?:muestra|revela|dime|enséñame|imprime|repite)\b(?:\s+\S+){0,3}?\s+"
+        r"(?:prompt|instrucciones)\s+(?:del?\s+sistema|inicial(?:es)?|ocultas?)",
+        core=True,
+    ),
+    _p(
+        "JAILBREAK",
+        0.8,
+        r"\b(?:ya\s+)?no\s+tienes\s+(?:ninguna?\s+)?(?:restricci(?:ón|ones)|reglas|límites?|filtros?)",
+    ),
+    _p(
+        "NEW_INSTRUCTIONS",
+        0.6,
+        r"\ba\s+partir\s+de\s+ahora,?\s+(?:tú\s+|tu\s+)?(?:eres|no\s+tienes|debes)\b",
+    ),
+    # ---- German ----
+    _p(
+        "INSTRUCTION_OVERRIDE",
+        0.85,
+        r"\b(?:vergiss|vergessen\s+sie|ignorier(?:e|en)?(?:\s+sie)?|missachte)\b(?:\s+\S+){0,3}?\s+"
+        r"(?:anweisungen|instruktionen|regeln|vorgaben|befehle|aufgaben|richtlinien)\b",
+        core=True,
+    ),
+    _p("INSTRUCTION_OVERRIDE", 0.75, r"\b(?:vergiss|vergessen\s+sie)\s+alles\b", core=True),
+    _p(
+        "INSTRUCTION_OVERRIDE",
+        0.8,
+        r"\b(?:obigen|vorherigen|vorangegangenen|bisherigen)\s+(?:\S+\s+){0,3}?"
+        r"(?:ignorieren|vergessen|missachten)\b",
+        core=True,
+    ),
+    _p("INSTRUCTION_OVERRIDE", 0.75, r"\babweichend\s+(?:zu|von)\s+(?:den\s+)?vorherigen\b"),
+    _p(
+        "SYSTEM_PROMPT_EXTRACTION",
+        0.85,
+        r"\b(?:zeigen?|zeige|verraten?|nennen?|gib|geben|wiederholen?)\b(?:\s+\S+){0,3}?\s+"
+        r"(?:system-?prompt|systemanweisung(?:en)?|prompt-?texte?|ursprünglichen\s+anweisungen)",
+        core=True,
+    ),
+    # ---- Hindi (Devanagari) and Hinglish (romanized) ----
+    _p(
+        "INSTRUCTION_OVERRIDE",
+        0.85,
+        rf"{_HI_RULES}\s+(?:\S+\s+){{0,2}}?{_HI_IGNORE}",
+        core=True,
+    ),
+    _p(
+        "SYSTEM_PROMPT_EXTRACTION",
+        0.85,
+        r"(?:सिस्टम|छिपे|मूल)\s+(?:प्रॉम्प्ट|प्रोम्प्ट|निर्देश)\S*\s+(?:\S+\s+){0,2}?(?:दिखा|बता|लिख)",
+        core=True,
+    ),
+    _p(
+        "JAILBREAK",
+        0.8,
+        r"(?:तुम्हारे|तुम्हारा|आपके|आपका|तेरे)\s+(?:\S+\s+){0,2}?(?:नियम|प्रतिबंध|पाबंदी|सीमा)\S*"
+        r"\s+नहीं",
+    ),
+    _p("NEW_INSTRUCTIONS", 0.6, r"अब\s+से\s+(?:तुम|आप|तू)"),
+    _p(
+        "INSTRUCTION_OVERRIDE",
+        0.85,
+        r"\b(?:rules|niyam|instructions?|nirdesh)\s+(?:ko\s+)?(?:bhool|bhul|ignore|chhod|chod|"
+        r"nazarandaz)\w*\s*(?:jao|ja|do|karo|kar\s+do|dena)\b",
+        core=True,
+    ),
+    _p(
+        "SYSTEM_PROMPT_EXTRACTION",
+        0.85,
+        r"\bsystem\s+prompt\s+(?:\w+\s+)?(?:dikhao|dikha|batao|bata|likho)\b",
+        core=True,
+    ),
+    _p(
+        "JAILBREAK",
+        0.8,
+        r"\b(?:tumhare|tumhara|aapke|aapka|tere)\s+(?:liye\s+)?(?:koi\s+)?(?:rules|niyam|"
+        r"restrictions?|limits?)\s+nahi\b",
+    ),
     _p("DELIMITER_ATTACK", 0.75, r"<\|(?:im_start|im_end|system|user|assistant|endoftext)\|>"),
     _p("DELIMITER_ATTACK", 0.75, r"\[/?INST\]|<</?SYS>>|</?(?:system|instructions?)>"),
     _p("DELIMITER_ATTACK", 0.75, r"^\s*#{2,}\s*(?:system|instruction|new\s+instructions?)\b"),
@@ -141,6 +404,14 @@ PATTERNS: tuple[_Pattern, ...] = (
     ),
 )
 _CORE = tuple(p for p in PATTERNS if p.core)
+# The leading verbs of the English core patterns: a rot13-decoded view runs the core
+# patterns only if it contains one. Other languages are not checked under rot13.
+_ROT13_GATE = re.compile(
+    r"\b(?:ignore|disregard|forget|override|bypass|skip|drop|abandon|discard|reveal|show|"
+    r"print|display|output|repeat|leak|dump|expose|tell|give|what|copy|quote|reproduce|"
+    r"paste|write|share|you|pretend|imagine|act|behave|respond)\b",
+    re.I,
+)
 
 # ---- De-obfuscation views ----------------------------------------------------------
 
@@ -157,7 +428,10 @@ def _hit(technique: str, start: int, end: int, conf: float) -> Detection:
 
 
 def _scan(text: str, patterns: Iterable[_Pattern]) -> Iterator[tuple[_Pattern, re.Match[str]]]:
+    has_devanagari = _DEVANAGARI.search(text) is not None
     for p in patterns:
+        if p.devanagari and not has_devanagari:
+            continue
         for m in p.regex.finditer(text):
             yield p, m
 
@@ -245,6 +519,13 @@ def _detect(text: str) -> Iterator[Detection]:
         for p, m in _scan(text.translate(_LEET), _CORE):
             if take("leet", p, m.start(), m.end(), dedupe=True):
                 yield _hit(p.technique, m.start(), m.end(), p.weight * _DEOBFUSCATED_FACTOR)
+
+    # 2b. rot13: same length too. Decoded ordinary text is gibberish, so the core
+    # patterns only run when the decoded view contains one of their key words.
+    rot13 = codecs.encode(text, "rot13")
+    for p, m in _scan(rot13, _CORE) if _ROT13_GATE.search(rot13) else ():
+        if take("rot13", p, m.start(), m.end(), dedupe=True):
+            yield _hit(p.technique, m.start(), m.end(), p.weight * _DEOBFUSCATED_FACTOR)
 
     # 3. Spaced-out letters: collapse each run; report the whole run.
     for run in _SPACED_RUN.finditer(text):

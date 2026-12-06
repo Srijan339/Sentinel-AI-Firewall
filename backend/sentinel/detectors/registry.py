@@ -41,6 +41,7 @@ ENTITY_CATEGORIES: dict[str, Category] = {
             "JAILBREAK",
             "DELIMITER_ATTACK",
             "ENCODED_PAYLOAD",
+            "INDIRECT_INSTRUCTION",  # an order addressed to the model inside data
             "SYSTEM_PROMPT_LEAK",  # outbound: the reply repeats the system prompt
         ),
         Category.INJECTION,
