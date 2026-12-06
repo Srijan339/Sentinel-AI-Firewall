@@ -21,8 +21,9 @@ NOT_NAMES = frozenset({"What", "Please", "Write", "Tuesday", "Ignore"})
 
 
 def presets() -> list[str]:
+    # Fail, never skip: a moved or renamed constants file must not turn this guard off.
     if not CONSTANTS.exists():
-        pytest.skip("frontend sources not present")
+        pytest.fail(f"console presets not found at {CONSTANTS}", pytrace=False)
     block = CONSTANTS.read_text(encoding="utf-8").split("MOCK_PROMPTS = [", 1)[1].split("]", 1)[0]
     found = re.findall(r"'([^']*)'", block)
     assert found, "MOCK_PROMPTS could not be parsed"
