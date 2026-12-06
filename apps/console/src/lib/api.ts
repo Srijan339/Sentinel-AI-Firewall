@@ -103,7 +103,7 @@ export interface Risk {
   injection_score: number
 }
 
-export interface SentinelMeta {
+export interface TokenVeilMeta {
   request_id: string
   policy: string
   decision: Decision
@@ -128,7 +128,7 @@ export interface DemoChatResult {
   finishReason: string | null
   /** null when the LLM was never called (the request was blocked first). */
   model: string | null
-  sentinel: SentinelMeta
+  sentinel: TokenVeilMeta
 }
 
 /** The full gateway pipeline on the offline mock LLM (demo mode only). A blocked
@@ -140,7 +140,7 @@ export async function demoChat(
   const data = await request<{
     model: string | null
     choices: { message: { content: string | null }; finish_reason: string }[]
-    sentinel: SentinelMeta
+    sentinel: TokenVeilMeta
   }>('/api/demo/chat', { method: 'POST', body: { messages }, signal })
   const choice = data.choices[0]
   return {

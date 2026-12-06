@@ -200,7 +200,7 @@ def export_logs(
     return Response(
         out.getvalue(),
         media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": f'attachment; filename="sentinel-audit-{stamp}.csv"'},
+        headers={"Content-Disposition": f'attachment; filename="tokenveil-audit-{stamp}.csv"'},
     )
 
 

@@ -30,7 +30,7 @@ def create_app(
 
     # No interactive API docs on a public deployment.
     docs = {} if not production else {"docs_url": None, "redoc_url": None, "openapi_url": None}
-    app = FastAPI(title="Sentinel-AI", version=__version__, **docs)  # type: ignore[arg-type]
+    app = FastAPI(title="TokenVeil", version=__version__, **docs)  # type: ignore[arg-type]
     app.state.settings = settings
     app.state.sentinel = build_services(settings, provider=provider, detectors=detectors)
 

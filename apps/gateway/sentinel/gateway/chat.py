@@ -32,9 +32,9 @@ from sentinel.providers.base import (
 from sentinel.services import Services
 from sentinel.store.audit import AuditEntry, audit_text, detection_meta, prompt_hash, record
 
-log = logging.getLogger("sentinel")
+log = logging.getLogger("tokenveil")
 
-# ---- Request model (the OpenAI subset Sentinel understands) -----------------------------
+# ---- Request model (the OpenAI subset TokenVeil understands) ----------------------------
 
 
 class TextPart(BaseModel):
@@ -132,7 +132,7 @@ async def run_chat(
         raise ApiError(
             400,
             "content_filter",
-            "The request was blocked by the Sentinel policy.",
+            "The request was blocked by the TokenVeil policy.",
             type_="sentinel_policy_violation",
             extra={"sentinel": meta},
         )

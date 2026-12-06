@@ -86,7 +86,7 @@ export function Playground() {
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <button type="submit" className={buttonClass.primary} disabled={busy || !prompt.trim()}>
             {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Send size={16} aria-hidden="true" />}
-            Send through Sentinel
+            Send through TokenVeil
           </button>
           <span className="text-xs text-slate-500">or try one:</span>
           {MOCK_PROMPTS.map((p, i) => (
@@ -116,7 +116,7 @@ export function Playground() {
 function EmptyState() {
   return (
     <div className="max-w-5xl rounded-lg border border-dashed border-slate-800 px-6 py-10 text-sm text-slate-500">
-      Send a prompt to see it side by side with what Sentinel forwards, each detection marked
+      Send a prompt to see it side by side with what TokenVeil forwards, each detection marked
       in the colour of its category.
       <div className="mt-4">
         <CategoryLegend />

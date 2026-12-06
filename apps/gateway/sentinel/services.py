@@ -26,7 +26,7 @@ from sentinel.providers.base import LLMProvider
 from sentinel.providers.mock import MockProvider
 from sentinel.store.db import Database
 
-log = logging.getLogger("sentinel")
+log = logging.getLogger("tokenveil")
 
 POLICY_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 

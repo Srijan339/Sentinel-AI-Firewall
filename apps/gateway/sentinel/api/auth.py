@@ -23,7 +23,7 @@ from sentinel.auth.sessions import csrf_matches, csrf_token
 from sentinel.services import Services
 from sentinel.store.models import AuthEvent
 
-log = logging.getLogger("sentinel")
+log = logging.getLogger("tokenveil")
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 

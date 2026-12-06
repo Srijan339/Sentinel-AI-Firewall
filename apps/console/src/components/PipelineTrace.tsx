@@ -1,4 +1,4 @@
-import type { SentinelMeta } from '../lib/api'
+import type { TokenVeilMeta } from '../lib/api'
 import { DECISION_COLOR, DECISION_VERB, formatMs } from '../lib/categories'
 
 interface Stage {
@@ -16,7 +16,7 @@ const DETECTOR_NAMES: Record<string, string> = {
   injection: 'injection',
 }
 
-function stages(meta: SentinelMeta, model: string | null): Stage[] {
+function stages(meta: TokenVeilMeta, model: string | null): Stage[] {
   const t = meta.timings_ms
   const blocked = meta.decision === 'BLOCK'
   const detectors = Object.keys(t)
@@ -64,7 +64,7 @@ function stages(meta: SentinelMeta, model: string | null): Stage[] {
 }
 
 /** The five stages a request goes through, in order, with measured times. */
-export function PipelineTrace({ meta, model }: { meta: SentinelMeta; model: string | null }) {
+export function PipelineTrace({ meta, model }: { meta: TokenVeilMeta; model: string | null }) {
   const list = stages(meta, model)
   const total = meta.timings_ms.total
   const color = DECISION_COLOR[meta.decision]
