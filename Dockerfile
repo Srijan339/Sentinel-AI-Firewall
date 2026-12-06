@@ -51,7 +51,7 @@ COPY docker/entrypoint.sh /app/entrypoint.sh
 ENV PATH="/app/backend/.venv/bin:$PATH" \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    SENTINEL_STATIC_DIR=/app/static \
+    TOKENVEIL_STATIC_DIR=/app/static \
     DATABASE_URL=sqlite:////app/data/sentinel.db \
     PORT=8000
 

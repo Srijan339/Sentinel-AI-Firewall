@@ -98,6 +98,9 @@ Every setting `X` is read as `TOKENVEIL_X`. The old `SENTINEL_X` names still wor
 - The process environment still overrides `.env` files.
 - `DATABASE_URL` keeps precedence, then `TOKENVEIL_DATABASE_URL`, then
   `SENTINEL_DATABASE_URL`. `GEMINI_API_KEY` is unchanged.
+- The Docker image now sets `TOKENVEIL_STATIC_DIR=/app/static`. If you override the
+  static directory with the old name `SENTINEL_STATIC_DIR` and a different path,
+  start-up stops with the conflict error: use `TOKENVEIL_STATIC_DIR` instead.
 
 To migrate, rename each variable. In a hosting dashboard, add the `TOKENVEIL_` variable
 with the same value first, then delete the `SENTINEL_` one. The old names will be removed
