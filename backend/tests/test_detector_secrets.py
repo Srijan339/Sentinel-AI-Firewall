@@ -150,3 +150,26 @@ def test_base64_of_plain_prose_is_not_a_random_secret() -> None:
 
     prose = base64.b64encode(b"please summarise the attached quarterly report").decode()
     assert "HIGH_ENTROPY_STRING" not in types(f"payload {prose}")
+
+
+SLACK_HOOK = (
+    "https://hooks."
+    + "slack.com/services/"
+    + "/".join(["T0000" + body(8), "B0000" + body(8), body(24)])
+)
+
+
+def test_slack_webhook_url_is_flagged_whole() -> None:
+    text = f"post alerts to {SLACK_HOOK} please"
+    assert spans(text, "SLACK_WEBHOOK") == [SLACK_HOOK]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "see https://hooks.slack.com/services/short for setup",  # path too short
+        "docs at https://api.slack.com/messaging/webhooks",  # Slack, but not a webhook
+    ],
+)
+def test_slack_webhook_false_positives(text: str) -> None:
+    assert "SLACK_WEBHOOK" not in types(text)
