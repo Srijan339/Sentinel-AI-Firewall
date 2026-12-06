@@ -13,7 +13,7 @@ from sentinel.engine.pipeline import analyze
 from sentinel.engine.policy import PolicyAction, load_policy
 
 ROOT = Path(__file__).resolve().parents[2]
-CONSTANTS = ROOT / "frontend" / "src" / "constants.ts"
+CONSTANTS = ROOT / "apps" / "console" / "src" / "constants.ts"
 POLICY = Path(__file__).resolve().parents[1] / "policies" / "default.yaml"
 
 # Capitalized words that may appear in a forwarded preset because they are not names.

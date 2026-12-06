@@ -4,9 +4,9 @@
 # ---- 1. Frontend: build the static bundle --------------------------------------------
 FROM node:24.23.0-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS frontend
 WORKDIR /src
-COPY frontend/package.json frontend/package-lock.json ./
+COPY apps/console/package.json apps/console/package-lock.json ./
 RUN npm ci --no-audit --no-fund
-COPY frontend/ ./
+COPY apps/console/ ./
 RUN npm run build
 
 # ---- 2. Backend dependencies: a locked virtualenv, no dev tools ----------------------
