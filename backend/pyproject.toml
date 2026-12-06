@@ -30,7 +30,7 @@ exclude-newer = "7 days"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]
+pythonpath = [".", "../eval"]
 addopts = "-ra --strict-markers"
 
 [tool.ruff]
@@ -47,4 +47,5 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "SIM", "RUF"]
 python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
-files = ["sentinel", "tests"]
+files = ["sentinel", "tests", "../eval"]
+mypy_path = "../eval"
