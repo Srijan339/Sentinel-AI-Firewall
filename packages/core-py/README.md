@@ -8,13 +8,15 @@ The Sentinel-AI detection engine as a standalone Python package:
 - Risk scoring, YAML policies (ALLOW / REDACT / BLOCK), and reversible redaction.
 
 ```python
+from pathlib import Path
+
 from sentinel_core.detectors.registry import default_detectors
 from sentinel_core.engine.pipeline import analyze
 from sentinel_core.engine.policy import load_policy
 
-policy = load_policy("apps/gateway/policies/default.yaml")
+policy = load_policy(Path("apps/gateway/policies/default.yaml"))  # from the repo root
 result = analyze("Email jane@example.com", policy, default_detectors())
-print(result.decision.action, result.sanitized_text)  # REDACT  Email <EMAIL_1>
+print(result.decision.action, result.sanitized_text)  # REDACT Email <EMAIL_1>
 ```
 
 It is not published yet; the name will change before any release. Known limits and

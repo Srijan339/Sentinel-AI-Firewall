@@ -33,7 +33,7 @@ upload.
 | Virtualenv | `backend/.venv` | `.venv` at the repository root (shared by the workspace). Delete the old `backend/.venv`. |
 | Local `.env` | repo-root `.env`, then `backend/.env` | repo-root `.env`, then `apps/gateway/.env`. Move a `backend/.env` there. |
 | Default local SQLite file | `backend/sentinel.db` | `apps/gateway/sentinel.db` (move the old file to keep local data) |
-| Eval | `PYTHONPATH=backend:eval uv run --project backend python eval/run.py` | `PYTHONPATH=apps/gateway:eval uv run --project apps/gateway python eval/run.py` |
+| Eval (from the repository root) | `uv run --project backend python eval/run.py` | `uv run --project apps/gateway python eval/run.py` (same for `eval/arena.py`) |
 | uv project name | `sentinel-ai-backend` | `sentinel-ai-gateway` |
 
 Unchanged:
@@ -49,19 +49,19 @@ Unchanged:
 Each step is its own commit. After each step: full test suite, ruff, mypy, the golden
 snapshot check, and Semgrep, gitleaks and the personal-data grep before committing.
 
-- [ ] 0. Baseline recorded: tests, CI, eval dev, Arena, Docker `/health`.
-- [ ] 1. Golden snapshot and shared vectors committed (`spec/`).
-- [ ] 2. Detector audit; tests added for real gaps only.
-- [ ] 3. `git mv frontend apps/console`. Update Dockerfile, .dockerignore, CI, eval/arena,
+- [x] 0. Baseline recorded: tests, CI, eval dev, Arena, Docker `/health`.
+- [x] 1. Golden snapshot and shared vectors committed (`spec/`).
+- [x] 2. Detector audit; tests added for real gaps only.
+- [x] 3. `git mv frontend apps/console`. Update Dockerfile, .dockerignore, CI, eval/arena,
       the playground-preset test. Check: build, lint, typecheck, Docker build.
-- [ ] 4. `git mv backend apps/gateway`. Update the pyproject (readme, mypy paths), config
+- [x] 4. `git mv backend apps/gateway`. Update the pyproject (readme, mypy paths), config
       `.env` paths, Dockerfile, .dockerignore, CI, eval, script usage lines. Check: tests,
       golden, Docker build and smoke test.
-- [ ] 5. uv workspace at the root; lock moved, with the resolved versions **identical**
+- [x] 5. uv workspace at the root; lock moved, with the resolved versions **identical**
       (diffed).
-- [ ] 6. Extract `packages/core-py` (`sentinel_core`): move detectors and engine, split
+- [x] 6. Extract `packages/core-py` (`sentinel_core`): move detectors and engine, split
       `default_detectors` from `Settings`, update imports, move the pure core tests,
       core CI. Check: both suites, golden, eval dev identical, Arena 30/34, Docker
       smoke test.
-- [ ] 7. Docs: README, DEPLOY.md, `.env.example`, this file.
+- [x] 7. Docs: README, DEPLOY.md, `.env.example`, this file.
 - [ ] 8. Final checks: Docker `/health`, `/api/analyze`, Arena, CI on the branch.

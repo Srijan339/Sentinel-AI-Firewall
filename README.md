@@ -104,13 +104,14 @@ dashboard is seeded with a week of synthetic traffic. Nothing leaves your machin
 Prerequisites: [uv](https://docs.astral.sh/uv/) and Node.js 22 or newer.
 
 ```sh
-# Backend: uv creates a Python 3.12 venv in backend/.venv (your system Python is untouched)
-cd backend
+# Gateway (API): uv creates a Python 3.12 venv in .venv at the repository root
+# (your system Python is untouched)
+cd apps/gateway
 uv sync
 uv run uvicorn sentinel.main:app --reload    # http://localhost:8000/health
 
-# Frontend, in a second terminal
-cd frontend
+# Console (dashboard), in a second terminal
+cd apps/console
 npm ci
 npm run dev                                  # http://localhost:5173
 ```
@@ -125,7 +126,7 @@ the browser. `.env.example` documents every setting.
 Create a tenant key; it is printed once and only its hash is stored:
 
 ```sh
-cd backend && uv run python scripts/manage_keys.py create --tenant my-app --name dev
+cd apps/gateway && uv run python scripts/manage_keys.py create --tenant my-app --name dev
 ```
 
 Then point the OpenAI SDK at Sentinel. The only change is `base_url`.
@@ -153,7 +154,7 @@ changes that.
 
 ## Policies
 
-Policies are YAML files in `backend/policies/`. Three ship with the project:
+Policies are YAML files in `apps/gateway/policies/`. Three ship with the project:
 
 - `default`
 - `fintech-pci`: blocks card numbers and national IDs outright.
@@ -335,9 +336,23 @@ handling in your app, not as the only control.
 ## Development
 
 ```sh
-cd backend && uv run pytest -q && uv run ruff check . && uv run ruff format --check . && uv run mypy
-cd frontend && npm run typecheck && npm run lint && npm run build
+cd packages/core-py && uv run pytest -q && uv run ruff check . && uv run ruff format --check . && uv run mypy
+cd apps/gateway && uv run pytest -q && uv run ruff check . && uv run ruff format --check . && uv run mypy
+cd apps/console && npm run typecheck && npm run lint && npm run build
 ```
+
+Repository layout (a uv workspace with one lockfile, `uv.lock`, at the root):
+
+| Path | What it is |
+|---|---|
+| `packages/core-py/` | The detection engine (`sentinel_core`): normalisation, detectors, scoring, policy, redaction. Depends only on pydantic and PyYAML. |
+| `apps/gateway/` | The FastAPI gateway: `/v1` proxy, admin API, audit store, auth, providers, built-in policies. |
+| `apps/console/` | The React dashboard. |
+| `spec/` | Shared behaviour vectors: a golden snapshot of the engine's output that tests require to stay byte-identical. |
+| `eval/` | Evaluation data, scripts and results. |
+
+The layout changed in v3; [docs/MIGRATION.md](docs/MIGRATION.md) lists what moved and
+the changed commands and import paths.
 
 CI (`.github/workflows/ci.yml`) runs on every push and pull request:
 
