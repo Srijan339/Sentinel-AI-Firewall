@@ -12,7 +12,7 @@ from sentinel.detectors.registry import default_detectors
 from sentinel.engine.pipeline import analyze
 from sentinel.engine.policy import PolicyAction, load_policy
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 CONSTANTS = ROOT / "apps" / "console" / "src" / "constants.ts"
 POLICY = Path(__file__).resolve().parents[1] / "policies" / "default.yaml"
 

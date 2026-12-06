@@ -1,6 +1,6 @@
 """Create the scrypt hash for SENTINEL_ADMIN_PASSWORD_HASH (dashboard login).
 
-Usage (from backend/):
+Usage (from apps/gateway/):
   uv run python scripts/hash_password.py
 
 The password is read without echo and never printed or stored; only the hash is.

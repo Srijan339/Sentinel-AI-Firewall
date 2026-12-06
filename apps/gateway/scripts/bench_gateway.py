@@ -1,6 +1,6 @@
 """Measure gateway overhead on /v1/chat/completions with the mock provider.
 
-Usage (from backend/):  uv run python scripts/bench_gateway.py [--iterations N]
+Usage (from apps/gateway/):  uv run python scripts/bench_gateway.py [--iterations N]
 
 Runs the real app in-process against a throwaway SQLite file. Reports two numbers
 per prompt, both EXCLUDING the provider call (the mock's own time is subtracted):

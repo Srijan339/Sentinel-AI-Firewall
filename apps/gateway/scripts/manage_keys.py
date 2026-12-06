@@ -1,6 +1,6 @@
 """Create, list and revoke tenant API keys.
 
-Usage (from backend/):
+Usage (from apps/gateway/):
   uv run python scripts/manage_keys.py create --tenant acme --name ci
   uv run python scripts/manage_keys.py list
   uv run python scripts/manage_keys.py revoke <key_id>

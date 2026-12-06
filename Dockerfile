@@ -16,7 +16,7 @@ ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
     UV_PYTHON_DOWNLOADS=never
 WORKDIR /app/backend
-COPY backend/pyproject.toml backend/uv.lock ./
+COPY apps/gateway/pyproject.toml apps/gateway/uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 
 # ---- 3. Runtime ----------------------------------------------------------------------
@@ -29,9 +29,9 @@ RUN groupadd --system --gid 10001 sentinel \
 
 WORKDIR /app/backend
 COPY --from=backend /app/backend/.venv /app/backend/.venv
-COPY backend/sentinel ./sentinel
-COPY backend/policies ./policies
-COPY backend/scripts ./scripts
+COPY apps/gateway/sentinel ./sentinel
+COPY apps/gateway/policies ./policies
+COPY apps/gateway/scripts ./scripts
 COPY --from=frontend /src/dist /app/static
 COPY docker/entrypoint.sh /app/entrypoint.sh
 

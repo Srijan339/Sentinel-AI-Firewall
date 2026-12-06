@@ -25,7 +25,7 @@ jobs:
       contents: read
     defaults:
       run:
-        working-directory: backend
+        working-directory: apps/gateway
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -34,7 +34,7 @@ jobs:
         with:
           version: ${{ env.UV_VERSION }}
           enable-cache: true
-          cache-dependency-glob: backend/uv.lock
+          cache-dependency-glob: apps/gateway/uv.lock
       - run: uv sync --frozen
       - run: uv run ruff check .
       - run: uv run ruff format --check .
@@ -114,7 +114,7 @@ jobs:
         with:
           version: ${{ env.UV_VERSION }}
           enable-cache: true
-          cache-dependency-glob: backend/uv.lock
+          cache-dependency-glob: apps/gateway/uv.lock
       - name: Verify the frozen datasets (file and content hashes)
         working-directory: eval/data
         run: |
@@ -125,12 +125,12 @@ jobs:
             test "$want" = "$got" || { echo "$split content hash mismatch"; exit 1; }
             echo "$split.jsonl content: OK"
           done
-      - run: uv sync --frozen --project backend
+      - run: uv sync --frozen --project apps/gateway
       # Dev split only: holdout v1 is spent and is not re-scored on every push.
       - name: Run the evaluator on the dev split
         env:
-          PYTHONPATH: backend:eval
+          PYTHONPATH: apps/gateway:eval
         run: |
-          uv run --frozen --project backend python eval/run.py --split dev
+          uv run --frozen --project apps/gateway python eval/run.py --split dev
           test -s eval/results/dev.md && test -s eval/results/dev.json
           head -n 20 eval/results/dev.md

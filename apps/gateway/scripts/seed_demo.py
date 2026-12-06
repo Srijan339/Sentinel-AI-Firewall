@@ -1,10 +1,10 @@
 """Generate realistic demo traffic through the gateway with the MOCK provider, so the
 dashboard has data. Values are synthetic (checksum-valid where needed, never real).
 
-Usage (from backend/):  uv run python scripts/seed_demo.py [--requests 200] [--seed 42]
+Usage (from apps/gateway/):  uv run python scripts/seed_demo.py [--requests 200] [--seed 42]
 
 Runs the real app in-process (no server needed) against SENTINEL_DATABASE_URL /
-DATABASE_URL (default: backend/sentinel.db). This is demo data, not the Phase E
+DATABASE_URL (default: apps/gateway/sentinel.db). This is demo data, not the Phase E
 evaluation set.
 """
 

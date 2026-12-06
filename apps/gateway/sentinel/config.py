@@ -16,8 +16,8 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_prefix="SENTINEL_",
-        # Repo-root .env first, then backend/.env; later files win.
-        env_file=("../.env", ".env"),
+        # Repo-root .env first, then apps/gateway/.env; later files win.
+        env_file=("../../.env", ".env"),
         env_file_encoding="utf-8",
         env_ignore_empty=True,
         extra="ignore",

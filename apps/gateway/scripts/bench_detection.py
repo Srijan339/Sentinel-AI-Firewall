@@ -1,6 +1,6 @@
 """Measure per-request detection time for the full analyze() path.
 
-Usage (from backend/):  uv run python scripts/bench_detection.py [--iterations N]
+Usage (from apps/gateway/):  uv run python scripts/bench_detection.py [--iterations N]
 
 Times normalize + all default detectors + scoring + policy + redaction, in-process,
 single-threaded. No network, no LLM call. These sample prompts are for timing only;

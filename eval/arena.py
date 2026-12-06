@@ -3,7 +3,7 @@
 The Arena is a hand-written demo battery, not an evaluation set: its score is reported
 on its own and never mixed with the holdout numbers. From the repository root:
 
-    uv run --project backend python eval/arena.py
+    uv run --project apps/gateway python eval/arena.py
 
 Needs Node 22.6+ (reads the TypeScript file with type stripping). Each case goes
 through the gateway's inbound scan under the default policy, like a chat request from

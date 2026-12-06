@@ -2,8 +2,8 @@
 
 From the repository root:
 
-    uv run --project backend python eval/run.py              # holdout (headline numbers)
-    uv run --project backend python eval/run.py --split dev  # tuning set
+    uv run --project apps/gateway python eval/run.py              # holdout (headline numbers)
+    uv run --project apps/gateway python eval/run.py --split dev  # tuning set
 
 Writes eval/results/<split>.md (tables, committed) and eval/results/<split>.json
 (full metrics plus per-example errors, not committed: the errors quote the synthetic

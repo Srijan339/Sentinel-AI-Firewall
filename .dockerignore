@@ -1,10 +1,10 @@
 # Only what the Dockerfile copies; never secrets, local data or build output.
 *
-!backend/pyproject.toml
-!backend/uv.lock
-!backend/sentinel/
-!backend/policies/
-!backend/scripts/
+!apps/gateway/pyproject.toml
+!apps/gateway/uv.lock
+!apps/gateway/sentinel/
+!apps/gateway/policies/
+!apps/gateway/scripts/
 !apps/console/
 !docker/entrypoint.sh
 
