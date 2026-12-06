@@ -1,0 +1,6 @@
+# Reviewed gitleaks findings that are not secrets. One fingerprint per line
+# (commit:file:rule:line), so a new finding anywhere, even in the same file, still fails.
+
+# Made-up value in a detector unit test: it proves the secrets detector catches
+# `api_key: "..."` assignments. Not a credential for any service.
+eb4da63afd11dcc1302f6d9168ff4f4f6ce934d8:backend/tests/test_detector_secrets.py:generic-api-key:81
