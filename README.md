@@ -348,4 +348,9 @@ CI (`.github/workflows/ci.yml`) runs on every push and pull request:
 
 ## License
 
-To be decided.
+The code is released under the [MIT License](LICENSE).
+
+The third-party evaluation data keeps its own license. The public rows in
+`eval/data/` come from deepset/prompt-injections and jackhhao/jailbreak-classification,
+both under Apache-2.0. [`eval/data/SOURCES.md`](eval/data/SOURCES.md) lists the pinned
+revisions, and the license text is in `eval/data/licenses/Apache-2.0.txt`.
