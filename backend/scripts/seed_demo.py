@@ -108,6 +108,11 @@ def main(argv: list[str] | None = None) -> int:
         default=0,
         help="backdate this run's rows at random over the last N hours (dashboard demos)",
     )
+    parser.add_argument(
+        "--if-empty",
+        action="store_true",
+        help="do nothing if the database already has audit rows (container start-up)",
+    )
     args = parser.parse_args(argv)
     rnd = random.Random(args.seed)  # noqa: S311 - reproducible demo data, not security
 
@@ -115,11 +120,15 @@ def main(argv: list[str] | None = None) -> int:
     settings = Settings(provider="mock", admin_api_key=SecretStr(admin_key), rate_limit_burst=10**6)
     app = create_app(settings)
     client = TestClient(app)
-    keys = KeyStore(app.state.sentinel.db)
-    tenant_keys = [keys.create(tenant=t, name="demo-seed").key for t in TENANTS]
     db = app.state.sentinel.db
     with db.session() as s:
-        first_id = (s.scalar(select(func.max(AuditEvent.id))) or 0) + 1
+        last_id = s.scalar(select(func.max(AuditEvent.id)))
+    if args.if_empty and last_id is not None:
+        print("database already has audit rows; not seeding")
+        return 0
+    first_id = (last_id or 0) + 1
+    keys = KeyStore(db)
+    tenant_keys = [keys.create(tenant=t, name="demo-seed").key for t in TENANTS]
 
     weights = [w for w, _ in TEMPLATES]
     statuses: Counter[int] = Counter()

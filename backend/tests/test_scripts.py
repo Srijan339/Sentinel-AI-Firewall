@@ -73,6 +73,17 @@ def test_seed_demo_spread_keeps_rows_in_insertion_order(db_url: str) -> None:
     assert times == sorted(times)
 
 
+def test_seed_demo_if_empty_seeds_once(db_url: str, capsys: pytest.CaptureFixture[str]) -> None:
+    # The container runs this on every start; only a fresh database gets demo rows.
+    seed = load("seed_demo")
+    assert seed.main(["--requests", "20", "--if-empty"]) == 0
+    assert seed.main(["--requests", "20", "--if-empty"]) == 0
+
+    with Database(db_url).session() as s:
+        assert s.scalar(select(func.count(AuditEvent.id))) == 20
+    assert "already has audit rows" in capsys.readouterr().out
+
+
 def test_manage_keys_create_list_revoke(db_url: str, capsys: pytest.CaptureFixture[str]) -> None:
     keys = load("manage_keys")
 
