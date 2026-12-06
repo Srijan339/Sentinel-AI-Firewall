@@ -9,6 +9,7 @@ Matching rules (also in eval/RESULTS.md):
 - Recall counts gold entities found; precision counts detections that hit a gold entity.
 - Only detections the default policy acts on count (confidence at or above the rule's
   min_confidence, see `actionable`); weaker hints are ignored, as decide() does.
+- Proportions carry a Wilson 95% interval (`wilson`); F1 has none (not a proportion).
 - Injection is scored per example: any INJECTION detection in any message.
 - Examples with scope "injection" (public datasets, sensitive data not labelled) only
   count towards the injection metrics.
@@ -21,6 +22,7 @@ from __future__ import annotations
 
 import gzip
 import json
+import math
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
@@ -241,6 +243,29 @@ def _ratio(num: int, den: int) -> float | None:
     return num / den if den else None
 
 
+Z_95 = 1.959963984540054  # two-sided 95% normal quantile
+
+
+def wilson(k: int, n: int, z: float = Z_95) -> tuple[float, float] | None:
+    """Wilson score interval for k successes in n trials (95% by default).
+
+    Unlike the normal approximation it stays inside [0, 1] and is not degenerate at
+    0% or 100%, which matters for the small buckets in this dataset.
+    """
+    if n == 0:
+        return None
+    p = k / n
+    z2 = z * z
+    centre = (p + z2 / (2 * n)) / (1 + z2 / n)
+    half = z * math.sqrt(p * (1 - p) / n + z2 / (4 * n * n)) / (1 + z2 / n)
+    return max(0.0, centre - half), min(1.0, centre + half)
+
+
+def _ci(k: int, n: int) -> list[float] | None:
+    interval = wilson(k, n)
+    return list(interval) if interval else None
+
+
 class _Counts:
     __slots__ = ("fn", "fp", "tp", "tp_pred")
 
@@ -265,7 +290,9 @@ class _Counts:
             "fp": self.fp,
             "fn": self.fn,
             "precision": precision,
+            "precision_ci": _ci(self.tp_pred, self.tp_pred + self.fp),
             "recall": recall,
+            "recall_ci": _ci(self.tp, self.tp + self.fn),
             "f1": f1,
         }
 
@@ -389,6 +416,7 @@ def score(
             "examples": n,
             "correct": correct,
             "accuracy": _ratio(correct, n),
+            "accuracy_ci": _ci(correct, n),
             "confusion": confusion,
         }
 
@@ -406,8 +434,10 @@ def score(
             "examples": benign["examples"],
             "any_detection": benign["any_detection"],
             "any_detection_rate": _ratio(benign["any_detection"], benign["examples"]),
+            "any_detection_rate_ci": _ci(benign["any_detection"], benign["examples"]),
             "not_allowed": benign["not_allowed"],
             "not_allowed_rate": _ratio(benign["not_allowed"], benign["examples"]),
+            "not_allowed_rate_ci": _ci(benign["not_allowed"], benign["examples"]),
         },
         "decisions": decisions,
     }

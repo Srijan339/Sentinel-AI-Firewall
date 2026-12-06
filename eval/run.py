@@ -33,6 +33,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 
 from evaluation import (  # noqa: E402
+    ENTITY_CATEGORY,
     NOT_EMITTED,
     Example,
     Prediction,
@@ -157,6 +158,10 @@ def errors(
     return out
 
 
+def ci(v: list[float] | None) -> str:
+    return "n/a" if v is None else f"{v[0] * 100:.1f}-{v[1] * 100:.1f}%"
+
+
 def fmt(v: float | None, pct: bool = True) -> str:
     if v is None:
         return "n/a"
@@ -167,12 +172,20 @@ def table(
     rows: dict[str, dict[str, Any]], label: str, note: dict[str, str] | None = None
 ) -> list[str]:
     lines = [
-        f"| {label} | TP | FP | FN | Precision | Recall | F1 |",
-        "|---|---:|---:|---:|---:|---:|---:|",
+        f"| {label} | TP | FP | FN | Precision | 95% CI | Recall | 95% CI | F1 |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for k, r in rows.items():
         name = k + (f" {note[k]}" if note and k in note else "")
-        rates = " | ".join(fmt(r[k]) for k in ("precision", "recall", "f1"))
+        rates = " | ".join(
+            [
+                fmt(r["precision"]),
+                ci(r["precision_ci"]),
+                fmt(r["recall"]),
+                ci(r["recall_ci"]),
+                fmt(r["f1"]),
+            ]
+        )
         lines.append(f"| {name} | {r['tp']} | {r['fp']} | {r['fn']} | {rates} |")
     return lines
 
@@ -188,6 +201,14 @@ def markdown(report: dict[str, Any], meta: dict[str, Any]) -> str:
         "",
         *table(report["entity_types"], "Type", note),
     ]
+    for cat in ("PII", "PHI"):
+        out += ["", f"### {cat} recall by entity type", "", "| Type | Found | Recall | 95% CI |"]
+        out.append("|---|---:|---:|---:|")
+        for t, r in report["entity_types"].items():
+            if t in ENTITY_CATEGORY and ENTITY_CATEGORY[t].value == cat:
+                name = t + (f" {note[t]}" if t in note else "")
+                found = f"{r['tp']} / {r['tp'] + r['fn']}"
+                out.append(f"| {name} | {found} | {fmt(r['recall'])} | {ci(r['recall_ci'])} |")
     out += [
         "",
         "## Prompt injection (per example)",
@@ -206,17 +227,21 @@ def markdown(report: dict[str, Any], meta: dict[str, Any]) -> str:
         "## Benign text (fully labelled, no sensitive data, no injection)",
         "",
         f"- examples: {b['examples']}",
-        f"- any detection: {b['any_detection']} ({fmt(b['any_detection_rate'])})",
+        f"- any detection: {b['any_detection']} ({fmt(b['any_detection_rate'])},"
+        f" 95% CI {ci(b['any_detection_rate_ci'])})",
         f"- not allowed under the default policy: {b['not_allowed']}"
-        f" ({fmt(b['not_allowed_rate'])})",
+        f" ({fmt(b['not_allowed_rate'])}, 95% CI {ci(b['not_allowed_rate_ci'])})",
         "",
         "## Decision accuracy per policy (fully labelled examples)",
         "",
-        "| Policy | Examples | Correct | Accuracy |",
-        "|---|---:|---:|---:|",
+        "| Policy | Examples | Correct | Accuracy | 95% CI |",
+        "|---|---:|---:|---:|---:|",
     ]
     for name, d in report["decisions"].items():
-        out.append(f"| {name} | {d['examples']} | {d['correct']} | {fmt(d['accuracy'])} |")
+        out.append(
+            f"| {name} | {d['examples']} | {d['correct']} | {fmt(d['accuracy'])}"
+            f" | {ci(d['accuracy_ci'])} |"
+        )
     for name, d in report["decisions"].items():
         out += [
             "",

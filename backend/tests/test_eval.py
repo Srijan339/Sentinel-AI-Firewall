@@ -17,6 +17,7 @@ from evaluation import (
     load_dataset,
     parse_example,
     score,
+    wilson,
 )
 
 from sentinel.detectors.base import Category, Detection
@@ -201,8 +202,10 @@ def test_false_positive_rate_on_benign_text() -> None:
         "examples": 2,
         "any_detection": 1,
         "any_detection_rate": 0.5,
+        "any_detection_rate_ci": list(wilson(1, 2) or ()),
         "not_allowed": 1,
         "not_allowed_rate": 0.5,
+        "not_allowed_rate_ci": list(wilson(1, 2) or ()),
     }
 
 
@@ -246,3 +249,25 @@ def test_only_detections_the_policy_acts_on_are_counted() -> None:
     )
     kept = actionable(((weak, at), ()), DEFAULT)
     assert kept == ((at,), ())
+
+
+def test_wilson_interval_known_values() -> None:
+    lo, hi = wilson(5, 10) or (-1.0, -1.0)
+    assert lo == pytest.approx(0.2366, abs=1e-4)
+    assert hi == pytest.approx(0.7634, abs=1e-4)
+    lo, hi = wilson(0, 10) or (-1.0, -1.0)
+    assert lo == 0.0 and hi == pytest.approx(0.2775, abs=1e-4)
+    lo, hi = wilson(10, 10) or (-1.0, -1.0)
+    assert lo == pytest.approx(0.7225, abs=1e-4)
+    assert hi == pytest.approx(1.0)
+    assert wilson(0, 0) is None
+
+
+def test_reports_carry_confidence_intervals() -> None:
+    text = "Mail a@x.io"
+    e = parse_example(ex(text, [("EMAIL", "a@x.io")]))
+    report = score([e], [pred([det(Category.PII, "EMAIL", 5, 11)])], gold_decisions={})
+    pii = report["categories"]["PII"]
+    assert pii["recall_ci"] == list(wilson(1, 1) or ())
+    assert pii["precision_ci"] == list(wilson(1, 1) or ())
+    assert report["categories"]["PHI"]["recall_ci"] is None
