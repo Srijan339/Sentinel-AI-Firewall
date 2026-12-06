@@ -1,5 +1,11 @@
 # Sentinel-AI
 
+**Live demo: https://sentinel-ai-demo-d0rm.onrender.com**
+
+> The demo runs on a free instance that sleeps when idle, so the first load can take about
+> a minute. It uses an offline mock LLM, never a real model, and resets its data on every
+> restart.
+
 > Change one line (`base_url`) and the LLM calls your app makes go through a firewall that
 > redacts personal data, blocks leaked secrets and stops known prompt-injection patterns.
 
@@ -15,10 +21,6 @@ your application and the model. Every prompt and every reply is scanned for:
 A YAML policy decides what happens to each request: **allow**, **redact** (detected
 values become tokens such as `<EMAIL_1>` and are restored in the reply) or **block**.
 Every decision goes into an audit log, which you can inspect in the dashboard.
-
-**Live demo:** _coming soon_ (`https://<your-service>.onrender.com`). It runs on a free
-instance, so the first visit after a quiet spell takes about a minute to wake it up. The
-demo uses an offline mock LLM, never a real model.
 
 ![Playground: the card number and name are replaced before the LLM sees them, and restored in the reply](docs/screenshots/playground-redact.png)
 
